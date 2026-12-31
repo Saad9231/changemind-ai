@@ -1,6 +1,6 @@
 """Public GitHub repository connector.
 
-Security model (v1.0.2):
+Security model (v1.0.3):
 - Only https://github.com/<owner>/<repo> URLs are accepted. Other hosts,
   credentials-in-URL, ports, query strings and extra path segments are
   rejected, which closes the obvious SSRF / file:// / ext:: routes.
@@ -182,6 +182,114 @@ def _harden_hooks(path: Path, settings: Settings) -> None:
             timeout=settings.git_timeout_s)
 
 
+# Lock files git leaves behind when a clone/fetch/checkout is interrupted
+# (or when a data folder is copied while git was mid-operation). A stale
+# lock makes every later update fail with e.g. "Unable to create
+# '.../.git/shallow.lock': File exists. Another git process seems to be
+# running in this repository".
+_STALE_LOCK_NAMES = ("shallow.lock", "index.lock", "config.lock",
+                     "packed-refs.lock", "HEAD.lock")
+
+
+def _is_managed_cache(dest: Path, settings: Settings) -> bool:
+    """True only for a cache clone directly under settings.repos_dir.
+
+    Lock cleanup and cache deletion are confined to these managed clones
+    (disposable copies of public repos) — never user projects.
+    """
+    try:
+        return (dest.resolve().parent == settings.repos_dir.resolve()
+                and dest.name not in ("", ".", ".."))
+    except OSError:
+        return False
+
+
+def _clear_stale_locks(dest: Path, settings: Settings) -> int:
+    """Remove stale git lock files inside a managed cache clone's .git.
+
+    Only known lock names at the top of .git plus refs/**/*.lock are
+    removed, and only when dest is a managed cache clone. Returns how
+    many lock files were removed.
+    """
+    if not _is_managed_cache(dest, settings):
+        return 0
+    git_dir = dest / ".git"
+    if not git_dir.is_dir() or git_dir.is_symlink():
+        return 0
+    candidates = [git_dir / name for name in _STALE_LOCK_NAMES]
+    refs_dir = git_dir / "refs"
+    if refs_dir.is_dir() and not refs_dir.is_symlink():
+        candidates.extend(refs_dir.rglob("*.lock"))
+    removed = 0
+    git_dir_abs = os.path.abspath(git_dir)
+    for lock in candidates:
+        # Containment check on the literal path (no symlink following):
+        # the lock itself must live inside this clone's .git directory.
+        if os.path.commonpath([git_dir_abs, os.path.abspath(lock)]) != git_dir_abs:
+            continue
+        try:
+            if lock.is_symlink() or lock.is_file():
+                lock.unlink()
+                removed += 1
+        except OSError:
+            pass
+    return removed
+
+
+def _is_lock_error(exc: RepoError) -> bool:
+    message = str(exc).lower()
+    return ".lock" in message and (
+        "file exists" in message or "unable to create" in message
+        or "another git process" in message)
+
+
+def _looks_corrupt(exc: RepoError) -> bool:
+    """Cache-clone corruption worth a fresh re-clone (not network/auth)."""
+    message = str(exc).lower()
+    if any(s in message for s in ("could not resolve host",
+                                  "unable to access", "connection",
+                                  "timed out", "authentication",
+                                  "not found or not public")):
+        return False
+    return _is_lock_error(exc) or any(
+        s in message for s in ("not a git repository", "bad object",
+                               "corrupt", "invalid ref", "fatal: unable",
+                               "does not appear to be a git repository",
+                               "bad config", "unrecognized", "malformed"))
+
+
+def _fresh_clone(ref: RepoRef, settings: Settings, dest: Path,
+                 branch: str | None, report) -> None:
+    if dest.exists():
+        shutil.rmtree(dest, ignore_errors=True)
+    report("clone", f"Cloning public repo {ref.full_name} "
+                    f"(depth {settings.clone_depth})…")
+    try:
+        git_run(clone_args(ref.clone_url, dest, settings),
+                timeout=settings.clone_timeout_s)
+        # Before ANY checkout: disable hooks in the new clone, then
+        # check out the requested/default branch (origin/HEAD exists
+        # even with --no-checkout).
+        _harden_hooks(dest, settings)
+        target = branch or default_branch(dest, settings)
+        checkout_branch(dest, target, settings)
+    except RepoError:
+        shutil.rmtree(dest, ignore_errors=True)
+        raise
+
+
+def _update_cached(ref: RepoRef, settings: Settings, dest: Path,
+                   branch: str | None) -> None:
+    _clear_stale_locks(dest, settings)
+    _harden_hooks(dest, settings)
+    git_run(["-C", str(dest), "fetch", "--depth", str(settings.clone_depth),
+             "--no-tags", "origin",
+             "+refs/heads/*:refs/remotes/origin/*"],
+            timeout=settings.clone_timeout_s)
+    target = branch or default_branch(dest, settings)
+    checkout_branch(dest, target, settings)
+
+
 def clone_or_update(ref: RepoRef, settings: Settings,
                     branch: str | None = None, progress=None) -> Path:
     """Clone (depth-limited) or fetch+reset an existing cached clone."""
@@ -194,32 +302,30 @@ def clone_or_update(ref: RepoRef, settings: Settings,
     if branch:
         validate_branch(branch)
 
-    if (dest / ".git").is_dir():
+    if (dest / ".git").is_dir() and _is_managed_cache(dest, settings):
         report("fetch", f"Updating cached clone of {ref.full_name}…")
-        _harden_hooks(dest, settings)
-        git_run(["-C", str(dest), "fetch", "--depth", str(settings.clone_depth),
-                 "--no-tags", "origin",
-                 "+refs/heads/*:refs/remotes/origin/*"],
-                timeout=settings.clone_timeout_s)
-        target = branch or default_branch(dest, settings)
-        checkout_branch(dest, target, settings)
-    else:
-        if dest.exists():
-            shutil.rmtree(dest, ignore_errors=True)
-        report("clone", f"Cloning public repo {ref.full_name} "
-                        f"(depth {settings.clone_depth})…")
         try:
-            git_run(clone_args(ref.clone_url, dest, settings),
-                    timeout=settings.clone_timeout_s)
-            # Before ANY checkout: disable hooks in the new clone, then
-            # check out the requested/default branch (origin/HEAD exists
-            # even with --no-checkout).
-            _harden_hooks(dest, settings)
-            target = branch or default_branch(dest, settings)
-            checkout_branch(dest, target, settings)
-        except RepoError:
-            shutil.rmtree(dest, ignore_errors=True)
-            raise
+            _update_cached(ref, settings, dest, branch)
+        except RepoError as exc:
+            if _is_lock_error(exc):
+                # A lock appeared/was missed (e.g. refs lock created by
+                # the fetch itself): clean stale locks and retry once.
+                _clear_stale_locks(dest, settings)
+                try:
+                    _update_cached(ref, settings, dest, branch)
+                    exc = None
+                except RepoError as retry_exc:
+                    exc = retry_exc
+            if exc is not None:
+                if not _looks_corrupt(exc):
+                    raise exc
+                # The cache is only a disposable copy of a public repo:
+                # if it is corrupt/unusable, drop it and clone fresh.
+                report("clone", "Cached clone was unusable "
+                                f"({exc}); re-cloning {ref.full_name} fresh…")
+                _fresh_clone(ref, settings, dest, branch, report)
+    else:
+        _fresh_clone(ref, settings, dest, branch, report)
 
     report("verify", "Checking repository size and file tree…")
     count = _tracked_file_count(dest, settings)
@@ -270,6 +376,7 @@ def current_branch(path: Path, settings: Settings) -> str:
 def checkout_branch(path: Path, branch: str, settings: Settings) -> None:
     """Reset the cached clone to origin/<branch> (cache is disposable)."""
     validate_branch(branch)
+    _clear_stale_locks(path, settings)
     _harden_hooks(path, settings)
     git_run(["-C", str(path), "checkout", "-B", branch, f"origin/{branch}"],
             timeout=settings.git_timeout_s)

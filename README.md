@@ -1,4 +1,4 @@
-# ChangeMind AI v1.0.2
+# ChangeMind AI v1.0.3
 
 **Hybrid Semantic and Structural Change Impact Analysis for Android
 Applications with Regression Test Prioritization — with real-time public
@@ -216,7 +216,7 @@ changemind/
   cli.py            command-line interface
 frontend/index.html dependency-free dashboard (no build step)
 sample_project/     bundled CampusHub demo (offline only, labelled)
-tests/              unittest suite (core + v1.0.2)
+tests/              unittest suite (core + v1.0.3)
 data/               runtime clones + SQLite DB (git-ignored)
 ```
 
@@ -278,7 +278,7 @@ and the hook should actually be run, please run the command again with
 `GIT_CLONE_PROTECTION_ACTIVE=false`
 ```
 
-**Fix: update to v1.0.2** (this version). It clones with
+**Fix: update to v1.0.2 or newer.** It clones with
 `--no-checkout` and disables hooks in the clone's own config
 afterwards, so the error is gone and cloned-repo hooks still never
 run. Do **not** set `GIT_CLONE_PROTECTION_ACTIVE=false` — that turns
@@ -294,6 +294,16 @@ See Quick start above: `cd` into the folder containing
 `py -m pip` / `python -m pip` instead of bare `pip`.
 
 ## Changelog
+
+### v1.0.3
+
+- Cached repository clones now recover from stale git lock files
+  (e.g. `.git/shallow.lock` left by an interrupted clone or a copied
+  data folder, which made connecting fail with "Unable to create
+  '.../shallow.lock': File exists"). Stale locks are cleared inside
+  the managed cache clone only, the update is retried once, and a
+  corrupt cache is re-cloned fresh. Files outside the cache clone are
+  never touched.
 
 ### v1.0.2
 

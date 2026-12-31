@@ -1,4 +1,4 @@
-"""ChangeMind v1.0.2 tests: GitHub connector validation, DB, Kotlin,
+"""ChangeMind v1.0.3 tests: GitHub connector validation, DB, Kotlin,
 commit parsing, API, and live-watch logic. Stdlib unittest + FastAPI
 TestClient (skipped cleanly if FastAPI is not installed).
 """
@@ -15,10 +15,10 @@ sys.path.insert(0, str(ROOT))
 
 from changemind.config import Settings
 from changemind.db import Database
-from changemind.github_repos import (RepoError, RepoRef, clone_args,
-                                     clone_or_update, commit_changed_files,
-                                     current_branch, parse_github_url,
-                                     recent_commits)
+from changemind.github_repos import (RepoError, RepoRef, _clear_stale_locks,
+                                     clone_args, clone_or_update,
+                                     commit_changed_files, current_branch,
+                                     parse_github_url, recent_commits)
 from changemind.kotlin_parser import parse_kotlin
 from changemind.watch import WatchManager
 
@@ -149,6 +149,97 @@ class CloneHooksHardeningTest(unittest.TestCase):
                 dest2 = clone_or_update(ref, settings)
                 self.assertEqual(dest2, dest)
                 self.assertIn("// v2", login.read_text())
+                self.assertEqual(current_branch(dest, settings), "main")
+                self.assertEqual(
+                    git(dest, "config", "--get", "core.hooksPath"),
+                    os.devnull)
+
+
+class StaleLockRecoveryTest(unittest.TestCase):
+    """Regression: a stale .git/shallow.lock (interrupted clone, or a
+    data folder copied mid-operation) made every cached-clone update
+    fail with "Unable to create '.../shallow.lock': File exists".
+    Update must clear stale locks inside the managed cache clone,
+    retry, and re-clone fresh if the cache is corrupt — without ever
+    touching files outside the cache clone.
+    """
+
+    def _bare_remote(self, tmp: Path):
+        source = make_android_repo(tmp / "source")
+        remote = tmp / "remote.git"
+        subprocess.run(["git", "clone", "--bare", str(source), str(remote)],
+                       capture_output=True, timeout=60, check=True)
+        settings = Settings(data_dir=tmp / "data")
+        ref = parse_github_url("https://github.com/owner/repo")
+        patcher = mock.patch.object(
+            RepoRef, "clone_url", new_callable=mock.PropertyMock,
+            return_value=str(remote))
+        return source, settings, ref, patcher
+
+    def test_stale_locks_cleaned_and_update_succeeds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            source, settings, ref, patcher = self._bare_remote(tmp)
+            with patcher:
+                dest = clone_or_update(ref, settings)
+                # Plant the stale locks an interrupted clone leaves,
+                # including the exact shallow.lock from the bug report.
+                locks = [dest / ".git" / name for name in
+                         ("shallow.lock", "index.lock", "config.lock",
+                          "packed-refs.lock")]
+                locks.append(dest / ".git/refs/remotes/origin/main.lock")
+                for lock in locks:
+                    lock.parent.mkdir(parents=True, exist_ok=True)
+                    lock.write_text("stale", encoding="utf-8")
+                keep = dest / "keep.lock"          # outside .git: untouched
+                keep.write_text("keep", encoding="utf-8")
+                # New commit upstream so the update has real work to do.
+                login_src = source / "app/src/main/java/com/demo/LoginActivity.java"
+                login_src.write_text(login_src.read_text() + "\n// v2\n")
+                git(source, "add", "-A")
+                git(source, "commit", "-m", "Login v2")
+                git(source, "push", str(tmp / "remote.git"), "main")
+
+                dest2 = clone_or_update(ref, settings)
+                self.assertEqual(dest2, dest)
+                for lock in locks:
+                    self.assertFalse(lock.exists(), lock)
+                self.assertTrue(keep.is_file())
+                login = dest / "app/src/main/java/com/demo/LoginActivity.java"
+                self.assertIn("// v2", login.read_text())
+                self.assertEqual(
+                    git(dest, "config", "--get", "core.hooksPath"),
+                    os.devnull)
+
+    def test_lock_cleanup_never_touches_outside_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            settings = Settings(data_dir=tmp / "data")
+            settings.ensure_dirs()
+            # A user project outside data/repos with its own stale lock.
+            user_project = tmp / "my-project"
+            (user_project / ".git").mkdir(parents=True)
+            lock = user_project / ".git" / "shallow.lock"
+            lock.write_text("mine", encoding="utf-8")
+            self.assertEqual(_clear_stale_locks(user_project, settings), 0)
+            self.assertTrue(lock.is_file())
+            # The repos dir itself is not a cache clone either.
+            self.assertEqual(
+                _clear_stale_locks(settings.repos_dir, settings), 0)
+
+    def test_corrupt_cache_falls_back_to_fresh_clone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            source, settings, ref, patcher = self._bare_remote(tmp)
+            with patcher:
+                dest = clone_or_update(ref, settings)
+                # Corrupt the cache beyond lock recovery.
+                (dest / ".git" / "config").write_text(
+                    "[core\nnot valid config", encoding="utf-8")
+                dest2 = clone_or_update(ref, settings)
+                self.assertEqual(dest2, dest)
+                login = dest / "app/src/main/java/com/demo/LoginActivity.java"
+                self.assertTrue(login.is_file())
                 self.assertEqual(current_branch(dest, settings), "main")
                 self.assertEqual(
                     git(dest, "config", "--get", "core.hooksPath"),
