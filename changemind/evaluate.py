@@ -81,3 +81,11 @@ def evaluate_cases(cases: list[dict]) -> dict:
 def evaluate_file(path: str | Path) -> dict:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     return evaluate_cases(data.get("cases", []))
+
+
+if __name__ == "__main__":
+    # python -m changemind.evaluate --repo <path-or-url> --commits N
+    # benchmarks ranking on real history (see changemind.evaluation).
+    from .evaluation import main
+
+    raise SystemExit(main())

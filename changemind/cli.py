@@ -10,6 +10,7 @@ from .analyzer import analyze_project, graph_report
 from .errors import (ANALYSIS_FAILED_MESSAGE, GENERIC_FAILED_MESSAGE,
                      user_message_for_exception)
 from .evaluate import evaluate_file
+from .github_repos import RepoError
 from .history import GitError
 
 
@@ -63,8 +64,21 @@ def build_parser() -> argparse.ArgumentParser:
     graph.add_argument("--project", required=True)
     graph.add_argument("--output", help="Write JSON to this file instead of stdout")
 
-    evaluate = sub.add_parser("evaluate", help="Score labelled predictions")
-    evaluate.add_argument("--labels", required=True,
+    evaluate = sub.add_parser(
+        "evaluate",
+        help="Benchmark ranking on real commit history, or score "
+             "labelled predictions")
+    evaluate.add_argument("--repo",
+                          help="Local Git checkout path or public "
+                               "GitHub URL to benchmark")
+    evaluate.add_argument("--commits", type=int, default=40,
+                          help="Maximum evaluated cases (default 40)")
+    evaluate.add_argument("--out",
+                          help="Write JSON evaluation results to this file")
+    evaluate.add_argument("--markdown",
+                          help="Write Markdown evaluation summary to "
+                               "this file")
+    evaluate.add_argument("--labels",
                           help="Labelled JSON file (see README format)")
     return parser
 
@@ -101,14 +115,23 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(text)
         elif args.command == "evaluate":
-            try:
-                result = evaluate_file(args.labels)
-            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            if args.repo:
+                from .evaluation import run_evaluation_cli
+                run_evaluation_cli(args.repo, commits=args.commits,
+                                   out=args.out, markdown=args.markdown)
+            elif args.labels:
+                try:
+                    result = evaluate_file(args.labels)
+                except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                    raise ValueError(
+                        "That labels file is not valid JSON. "
+                        "Check the file and try again.") from exc
+                print(json.dumps(result, indent=2))
+            else:
                 raise ValueError(
-                    "That labels file is not valid JSON. "
-                    "Check the file and try again.") from exc
-            print(json.dumps(result, indent=2))
-    except (FileNotFoundError, ValueError, GitError) as exc:
+                    "Choose a repository to benchmark with --repo, or a "
+                    "labels file with --labels.")
+    except (FileNotFoundError, ValueError, GitError, RepoError) as exc:
         print("Error: " + user_message_for_exception(
             exc, ANALYSIS_FAILED_MESSAGE), file=sys.stderr)
         return 2

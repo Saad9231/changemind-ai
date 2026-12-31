@@ -159,6 +159,7 @@ python -m changemind analyze --project path/to/android-project --changed LoginAc
 python -m changemind analyze --project path/to/android-project --commit HEAD
 python -m changemind analyze --project path/to/android-project --diff HEAD~1..HEAD --format json --output report.json
 python -m changemind graph --project path/to/android-project
+python -m changemind evaluate --repo https://github.com/owner/repository --commits 40 --out evaluation-report.json --markdown evaluation-report.md
 python -m changemind evaluate --labels path/to/labels.json
 ```
 
@@ -201,9 +202,13 @@ changemind/
   history.py        Git diffs and co-change history
   scoring.py        Hybrid weights and risk bands
   evaluate.py       Precision@k, Recall@k, MRR and F1 metrics
+  evaluation.py     Leakage-safe benchmark on real commit history
   cli.py            Command-line interface
 frontend/
   index.html        Dashboard (no build step)
+docs/
+  evaluation.md     Benchmark methodology, results and limitations
+  evaluation-results.json  Machine-readable benchmark results
 run.ps1 / run.sh    One-command setup and start scripts
 ```
 
@@ -227,12 +232,36 @@ run.ps1 / run.sh    One-command setup and start scripts
 
 ## Evaluation
 
-The `evaluate` command computes Precision@5, Recall@10, MRR and F1
-from a labels file you provide, mapping commits to the files known
-to be impacted. This supports comparing the hybrid ranking against
-structural-only or semantic-only configurations on your own
-labelled data. No accuracy figures are claimed for the default
-configuration.
+ChangeMind is benchmarked on real commit history from four public
+Android repositories (AntennaPod, NewPipe, android/architecture-samples
+and Etar Calendar): **129 leakage-safe cases** where, given the
+largest-churn changed file of a commit, each method ranks the other
+files changed in that commit, using only the parent tree and earlier
+history. Ground truth is a co-change proxy, so these are co-change
+prediction metrics, not a claim of perfect impact accuracy.
+
+| Method | Precision@5 | Recall@10 | MRR | F1@10 |
+|---|---:|---:|---:|---:|
+| Keyword | 0.0961 | 0.2038 | 0.2645 | 0.0947 |
+| Structural only | 0.1132 | 0.3062 | 0.3159 | 0.1320 |
+| Semantic only (TF-IDF) | 0.1628 | 0.3556 | 0.3749 | 0.1517 |
+| History only | 0.1442 | 0.3305 | 0.3407 | 0.1420 |
+| **Hybrid (0.50 / 0.30 / 0.20)** | **0.2000** | **0.4607** | **0.4873** | **0.1938** |
+
+The hybrid ranking beats every single-signal baseline on all four
+metrics. Grid-search weight tuning on the older half of cases found
+no meaningful improvement over the shipped weights on the held-out
+newer half, so the defaults were kept. Full methodology, per-repo
+results and limitations: [docs/evaluation.md](docs/evaluation.md).
+The dashboard **Evaluation** view shows the same published results,
+and you can reproduce the benchmark on any public repository:
+
+```bash
+python -m changemind evaluate --repo https://github.com/owner/repository --commits 40 --out evaluation-report.json --markdown evaluation-report.md
+```
+
+The `evaluate` command also scores a labels file you provide
+(`--labels`), mapping commits to the files known to be impacted.
 
 ## Limitations
 
@@ -286,6 +315,9 @@ before submitting.
 
 ### v1.0.4
 
+- Evaluation harness and benchmark on 129 real commits from four
+  public Android repositories, with baselines, weight tuning and a
+  dashboard Evaluation view (see `docs/evaluation.md`).
 - Professional cleanup: real repositories only, clean error
   messages, and a maintained project README.
 - Reconnecting a repository recovers cleanly when an incomplete

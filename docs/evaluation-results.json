@@ -1,0 +1,3348 @@
+{
+  "tool": "ChangeMind AI",
+  "version": "1.0.4",
+  "protocol": {
+    "seed_rule": "Modified/deleted non-test source file with the largest line churn in the commit (ties by path; largest test file if only tests changed)",
+    "ground_truth": "Other modified/deleted source files changed in the same commit (co-change proxy)",
+    "snapshot": "Parent tree only; history from the 500 first-parent commits strictly before the target",
+    "eligibility": "Non-merge commits dated 2019-01-01 or later, with at least 20 older first-parent commits, changing 2-15 Java/Kotlin/XML source files, sampled evenly across first-parent history",
+    "candidates": "All parent-tree source files except the seed",
+    "metrics": "Precision@5, Recall@10, MRR, F1@10 (harmonic mean of Precision@10 and Recall@10), averaged per case",
+    "split": "Older half of cases per repository = validation (weight tuning), newer half = held-out test",
+    "adoption_rule": "Adopt tuned weights only if validation F1@10 improves by >= 0.01 and test F1@10 does not regress"
+  },
+  "repositories": [
+    {
+      "name": "AntennaPod/AntennaPod",
+      "url": "https://github.com/AntennaPod/AntennaPod",
+      "cases": 40,
+      "commit_date_range": [
+        "2020-03-01",
+        "2026-12-30"
+      ],
+      "mean_ground_truth": 3.35,
+      "mean_candidates": 933.9,
+      "history_commits": 4115,
+      "eligible_commits": 570,
+      "exclusions": {
+        "before_2019": 1016,
+        "changed_source_out_of_range": 582,
+        "fewer_than_two_existing_files": 23,
+        "merge_or_root": 1924
+      },
+      "methods": {
+        "keyword": {
+          "cases": 40,
+          "precision_at_5": 0.08,
+          "recall_at_10": 0.1794,
+          "mrr": 0.2719,
+          "f1_at_10": 0.0696
+        },
+        "structural": {
+          "cases": 40,
+          "precision_at_5": 0.13,
+          "recall_at_10": 0.3168,
+          "mrr": 0.3876,
+          "f1_at_10": 0.1477
+        },
+        "semantic": {
+          "cases": 40,
+          "precision_at_5": 0.125,
+          "recall_at_10": 0.3038,
+          "mrr": 0.2981,
+          "f1_at_10": 0.1237
+        },
+        "history": {
+          "cases": 40,
+          "precision_at_5": 0.095,
+          "recall_at_10": 0.2508,
+          "mrr": 0.2844,
+          "f1_at_10": 0.1037
+        },
+        "hybrid": {
+          "cases": 40,
+          "precision_at_5": 0.19,
+          "recall_at_10": 0.4209,
+          "mrr": 0.5161,
+          "f1_at_10": 0.1824
+        }
+      }
+    },
+    {
+      "name": "TeamNewPipe/NewPipe",
+      "url": "https://github.com/TeamNewPipe/NewPipe",
+      "cases": 38,
+      "commit_date_range": [
+        "2019-08-04",
+        "2026-12-30"
+      ],
+      "mean_ground_truth": 3.47,
+      "mean_candidates": 1046.4,
+      "history_commits": 2728,
+      "eligible_commits": 38,
+      "exclusions": {
+        "before_2019": 1723,
+        "changed_source_out_of_range": 295,
+        "fewer_than_two_existing_files": 17,
+        "merge_or_root": 655
+      },
+      "methods": {
+        "keyword": {
+          "cases": 38,
+          "precision_at_5": 0.0474,
+          "recall_at_10": 0.1055,
+          "mrr": 0.1347,
+          "f1_at_10": 0.0458
+        },
+        "structural": {
+          "cases": 38,
+          "precision_at_5": 0.0579,
+          "recall_at_10": 0.2454,
+          "mrr": 0.1656,
+          "f1_at_10": 0.0889
+        },
+        "semantic": {
+          "cases": 38,
+          "precision_at_5": 0.1632,
+          "recall_at_10": 0.3065,
+          "mrr": 0.3607,
+          "f1_at_10": 0.135
+        },
+        "history": {
+          "cases": 38,
+          "precision_at_5": 0.1263,
+          "recall_at_10": 0.2685,
+          "mrr": 0.3084,
+          "f1_at_10": 0.1114
+        },
+        "hybrid": {
+          "cases": 38,
+          "precision_at_5": 0.1895,
+          "recall_at_10": 0.4029,
+          "mrr": 0.4223,
+          "f1_at_10": 0.161
+        }
+      }
+    },
+    {
+      "name": "android/architecture-samples",
+      "url": "https://github.com/android/architecture-samples",
+      "cases": 11,
+      "commit_date_range": [
+        "2022-07-29",
+        "2023-04-03"
+      ],
+      "mean_ground_truth": 5.45,
+      "mean_candidates": 79.7,
+      "history_commits": 136,
+      "eligible_commits": 11,
+      "exclusions": {
+        "before_2019": 54,
+        "changed_source_out_of_range": 30,
+        "merge_or_root": 41
+      },
+      "methods": {
+        "keyword": {
+          "cases": 11,
+          "precision_at_5": 0.2545,
+          "recall_at_10": 0.3663,
+          "mrr": 0.4175,
+          "f1_at_10": 0.2374
+        },
+        "structural": {
+          "cases": 11,
+          "precision_at_5": 0.2364,
+          "recall_at_10": 0.3119,
+          "mrr": 0.5313,
+          "f1_at_10": 0.2191
+        },
+        "semantic": {
+          "cases": 11,
+          "precision_at_5": 0.2909,
+          "recall_at_10": 0.4355,
+          "mrr": 0.5381,
+          "f1_at_10": 0.2968
+        },
+        "history": {
+          "cases": 11,
+          "precision_at_5": 0.2182,
+          "recall_at_10": 0.487,
+          "mrr": 0.4859,
+          "f1_at_10": 0.2955
+        },
+        "hybrid": {
+          "cases": 11,
+          "precision_at_5": 0.2909,
+          "recall_at_10": 0.4785,
+          "mrr": 0.5266,
+          "f1_at_10": 0.3271
+        }
+      }
+    },
+    {
+      "name": "Etar-Group/Etar-Calendar",
+      "url": "https://github.com/Etar-Group/Etar-Calendar",
+      "cases": 40,
+      "commit_date_range": [
+        "2019-09-06",
+        "2026-12-23"
+      ],
+      "mean_ground_truth": 2.75,
+      "mean_candidates": 449.2,
+      "history_commits": 1502,
+      "eligible_commits": 177,
+      "exclusions": {
+        "changed_source_out_of_range": 1253,
+        "fewer_than_two_existing_files": 7,
+        "insufficient_prior_history": 18,
+        "merge_or_root": 47
+      },
+      "methods": {
+        "keyword": {
+          "cases": 40,
+          "precision_at_5": 0.115,
+          "recall_at_10": 0.2768,
+          "mrr": 0.3385,
+          "f1_at_10": 0.1271
+        },
+        "structural": {
+          "cases": 40,
+          "precision_at_5": 0.115,
+          "recall_at_10": 0.3518,
+          "mrr": 0.3276,
+          "f1_at_10": 0.1335
+        },
+        "semantic": {
+          "cases": 40,
+          "precision_at_5": 0.165,
+          "recall_at_10": 0.4321,
+          "mrr": 0.4202,
+          "f1_at_10": 0.1557
+        },
+        "history": {
+          "cases": 40,
+          "precision_at_5": 0.19,
+          "recall_at_10": 0.4258,
+          "mrr": 0.3877,
+          "f1_at_10": 0.1672
+        },
+        "hybrid": {
+          "cases": 40,
+          "precision_at_5": 0.195,
+          "recall_at_10": 0.5504,
+          "mrr": 0.5094,
+          "f1_at_10": 0.1997
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "cases": 129,
+    "mean_ground_truth": 3.38,
+    "methods": {
+      "keyword": {
+        "cases": 129,
+        "precision_at_5": 0.0961,
+        "recall_at_10": 0.2038,
+        "mrr": 0.2645,
+        "f1_at_10": 0.0947
+      },
+      "structural": {
+        "cases": 129,
+        "precision_at_5": 0.1132,
+        "recall_at_10": 0.3062,
+        "mrr": 0.3159,
+        "f1_at_10": 0.132
+      },
+      "semantic": {
+        "cases": 129,
+        "precision_at_5": 0.1628,
+        "recall_at_10": 0.3556,
+        "mrr": 0.3749,
+        "f1_at_10": 0.1517
+      },
+      "history": {
+        "cases": 129,
+        "precision_at_5": 0.1442,
+        "recall_at_10": 0.3305,
+        "mrr": 0.3407,
+        "f1_at_10": 0.142
+      },
+      "hybrid": {
+        "cases": 129,
+        "precision_at_5": 0.2,
+        "recall_at_10": 0.4607,
+        "mrr": 0.4873,
+        "f1_at_10": 0.1938
+      },
+      "hybrid_tuned": {
+        "cases": 129,
+        "precision_at_5": 0.1969,
+        "recall_at_10": 0.4607,
+        "mrr": 0.4648,
+        "f1_at_10": 0.1939
+      }
+    }
+  },
+  "weight_tuning": {
+    "validation_cases": 64,
+    "test_cases": 65,
+    "current_weights": {
+      "structural": 0.5,
+      "semantic": 0.3,
+      "history": 0.2
+    },
+    "tuned_weights": {
+      "structural": 0.6,
+      "semantic": 0.1,
+      "history": 0.3
+    },
+    "current_validation": {
+      "cases": 64,
+      "precision_at_5": 0.1969,
+      "recall_at_10": 0.4772,
+      "mrr": 0.4855,
+      "f1_at_10": 0.1952
+    },
+    "tuned_validation": {
+      "cases": 64,
+      "precision_at_5": 0.1938,
+      "recall_at_10": 0.4829,
+      "mrr": 0.4508,
+      "f1_at_10": 0.196
+    },
+    "current_test": {
+      "cases": 65,
+      "precision_at_5": 0.2031,
+      "recall_at_10": 0.4443,
+      "mrr": 0.489,
+      "f1_at_10": 0.1924
+    },
+    "tuned_test": {
+      "cases": 65,
+      "precision_at_5": 0.2,
+      "recall_at_10": 0.439,
+      "mrr": 0.4785,
+      "f1_at_10": 0.1917
+    },
+    "adopt_tuned_weights": false
+  },
+  "cases": [
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "fef4fb9a6b24",
+      "date": "2020-03-01",
+      "seed": "app/src/main/java/de/danoeh/antennapod/adapter/actionbutton/StreamActionButton.java",
+      "ground_truth": [
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/PlaybackServiceStarter.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/adapter/actionbutton/PlayActionButton.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/actionbutton/ItemActionButton.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/actionbutton/PauseActionButton.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/PlaybackService.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/ItemFragment.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/PlaybackServiceStarter.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/actionbutton/DeleteActionButton.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/actionbutton/MarkAsPlayedActionButton.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/actionbutton/VisitWebsiteActionButton.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/actionbutton/CancelDownloadActionButton.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "23792f4067fe",
+      "date": "2020-08-09",
+      "seed": "app/src/main/res/xml/preferences_user_interface.xml",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/adapter/NavListAdapter.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/NavDrawerFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/SubscriptionFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/preferences/UserInterfacePreferencesFragment.java",
+        "app/src/main/res/layout/fragment_subscriptions.xml",
+        "app/src/main/res/layout/nav_section_item.xml",
+        "app/src/main/res/menu/subscriptions.xml",
+        "core/src/main/java/de/danoeh/antennapod/core/preferences/UserPreferences.java",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/DBReader.java",
+        "core/src/main/res/values/arrays.xml",
+        "core/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "core/src/main/java/de/danoeh/antennapod/core/preferences/UserPreferences.java",
+        "app/src/main/res/xml/preferences_autodownload.xml",
+        "core/src/main/res/values-da/strings.xml",
+        "core/src/main/res/values-de/strings.xml",
+        "core/src/main/res/values-ca/strings.xml",
+        "core/src/main/res/values-cs/strings.xml",
+        "app/src/main/res/xml/preferences_playback.xml",
+        "core/src/main/res/values/arrays.xml",
+        "app/src/main/res/xml/preferences_storage.xml",
+        "app/src/main/res/xml/preferences_network.xml"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "2ef464ad9352",
+      "date": "2020-10-17",
+      "seed": "app/src/main/java/de/danoeh/antennapod/fragment/DiscoveryFragment.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/discovery/ItunesTopListLoader.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/OnlineSearchFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/QuickFeedDiscoveryFragment.java",
+        "app/src/main/res/layout/fragment_itunes_search.xml",
+        "core/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/fragment/QuickFeedDiscoveryFragment.java",
+        "app/src/main/res/layout/fragment_itunes_search.xml",
+        "app/src/main/java/de/danoeh/antennapod/activity/OnlineFeedViewActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/OnlineSearchFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/discovery/ItunesTopListLoader.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/gpodnet/PodcastListFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/AddFeedFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/itunes/ItunesAdapter.java",
+        "app/src/main/java/de/danoeh/antennapod/discovery/GpodnetPodcastSearcher.java",
+        "app/src/main/java/de/danoeh/antennapod/discovery/PodcastSearcher.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "c1482fe5b89b",
+      "date": "2020-11-30",
+      "seed": "app/src/main/java/de/danoeh/antennapod/activity/BugReportActivity.java",
+      "ground_truth": [
+        "app/src/main/res/layout/bug_report.xml",
+        "core/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/bug_report.xml",
+        "app/src/main/java/de/danoeh/antennapod/fragment/preferences/MainPreferencesFragment.java",
+        "core/src/main/java/de/danoeh/antennapod/core/preferences/UserPreferences.java",
+        "app/src/main/java/de/danoeh/antennapod/error/CrashReportWriter.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/IntentUtils.java",
+        "core/src/main/res/values/strings.xml",
+        "app/src/main/AndroidManifest.xml",
+        "core/src/main/res/values-da/strings.xml",
+        "core/src/test/java/android/util/Log.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/QueueFragment.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "5be6f5febaa9",
+      "date": "2021-01-13",
+      "seed": "core/src/main/java/de/danoeh/antennapod/core/service/playback/ExoPlayerWrapper.java",
+      "ground_truth": [
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/LocalPSMP.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/AudioPlayer.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/IPlayer.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/VideoPlayer.java"
+      ],
+      "hybrid_top_10": [
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/LocalPSMP.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/IPlayer.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/PlaybackServiceMediaPlayer.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/MediaPlayerError.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/PlaybackController.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/VideoPlayer.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/AudioPlayer.java",
+        "core/src/main/java/de/danoeh/antennapod/core/glide/ApOkHttpUrlLoader.java",
+        "core/src/main/java/de/danoeh/antennapod/core/preferences/UserPreferences.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/download/DownloadRequest.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "a476ce2f47ab",
+      "date": "2021-03-01",
+      "seed": "app/src/main/java/de/danoeh/antennapod/fragment/AudioPlayerFragment.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/fragment/ChaptersFragment.java",
+        "app/src/main/res/layout/audioplayer_fragment.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/audioplayer_fragment.xml",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/PlaybackController.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/ExternalPlayerFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/ChaptersFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/MediaplayerActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/dialog/PlaybackControlsDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/ItemDescriptionFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/CoverFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/MainActivity.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/PlaybackService.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "762140bccd1d",
+      "date": "2021-04-22",
+      "seed": "core/src/main/java/de/danoeh/antennapod/core/feed/FeedMedia.java",
+      "ground_truth": [
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/PlaybackService.java",
+        "core/src/main/java/de/danoeh/antennapod/core/sync/SyncService.java"
+      ],
+      "hybrid_top_10": [
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/Playable.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/RemoteMedia.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/PlaybackService.java",
+        "core/src/main/java/de/danoeh/antennapod/core/feed/FeedItem.java",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/DBReader.java",
+        "core/src/play/java/de/danoeh/antennapod/core/cast/CastUtils.java",
+        "app/src/main/java/de/danoeh/antennapod/menuhandler/FeedItemMenuHandler.java",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/PodDBAdapter.java",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/DBWriter.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/download/handler/MediaDownloadedHandler.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "0a22e9fc3848",
+      "date": "2021-09-24",
+      "seed": "app/src/main/java/de/danoeh/antennapod/fragment/preferences/ImportExportPreferencesFragment.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/activity/OpmlImportActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/AddFeedFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/ExternalPlayerFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/FeedInfoFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/ItemFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/SubscriptionFragment.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/activity/OpmlImportActivity.java",
+        "core/src/main/res/values/strings.xml",
+        "core/src/main/java/de/danoeh/antennapod/core/export/favorites/FavoritesWriter.java",
+        "app/src/main/java/de/danoeh/antennapod/asynctask/DocumentFileExportWorker.java",
+        "app/src/main/java/de/danoeh/antennapod/asynctask/ExportWorker.java",
+        "core/src/main/java/de/danoeh/antennapod/core/export/html/HtmlWriter.java",
+        "core/src/main/java/de/danoeh/antennapod/core/preferences/UserPreferences.java",
+        "app/src/main/java/de/danoeh/antennapod/PodcastApp.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/PreferenceActivity.java",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/DatabaseExporter.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "8568226468e7",
+      "date": "2022-01-04",
+      "seed": "app/src/main/java/de/danoeh/antennapod/dialog/IntraFeedSortDialog.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/menuhandler/FeedMenuHandler.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/FeedItemPermutors.java",
+        "core/src/main/res/values/arrays.xml",
+        "core/src/main/res/values/strings.xml",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/SortOrder.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/menuhandler/FeedMenuHandler.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/SortOrder.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/download/DownloadRequest.java",
+        "app/src/main/java/de/danoeh/antennapod/dialog/FilterDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/actionbutton/MobileDownloadHelper.java",
+        "app/src/main/java/de/danoeh/antennapod/dialog/EpisodeFilterDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/QueueFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/dialog/ShareDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/dialog/StreamingConfirmationDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/AddFeedFragment.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "8775031b20cb",
+      "date": "2022-04-22",
+      "seed": "app/src/main/res/layout/feeditemlist_header.xml",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/fragment/FeedInfoFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/FeedItemlistFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/menuhandler/FeedMenuHandler.java",
+        "app/src/main/res/layout/feed_item_list_fragment.xml",
+        "app/src/main/res/layout/feedinfo.xml",
+        "app/src/main/res/menu/feedlist.xml",
+        "core/src/main/res/drawable/ic_sort.xml",
+        "core/src/main/res/values/attrs.xml",
+        "core/src/main/res/values/styles.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/fragment/FeedItemlistFragment.java",
+        "app/src/main/res/layout/feedinfo.xml",
+        "app/src/main/res/layout/feed_item_list_fragment.xml",
+        "core/src/main/res/values/styles.xml",
+        "core/src/main/res/layout/more_content_list_footer.xml",
+        "core/src/main/res/values/colors.xml",
+        "app/src/main/res/values-w1000dp/dimens.xml",
+        "app/src/main/java/de/danoeh/antennapod/fragment/FeedInfoFragment.java",
+        "core/src/main/res/values/dimens.xml",
+        "ui/i18n/src/main/res/values-ar/strings.xml"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "e4d4c69519c7",
+      "date": "2022-11-06",
+      "seed": "app/src/main/java/de/danoeh/antennapod/fragment/PlaybackHistoryFragment.java",
+      "ground_truth": [
+        "ui/i18n/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/fragment/EpisodesListFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/NavDrawerFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/MainActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/NavListAdapter.java",
+        "event/src/main/java/de/danoeh/antennapod/event/playback/PlaybackHistoryEvent.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/QueueFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/FeedItemlistFragment.java",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/DBWriter.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/CompletedDownloadsFragment.java",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/DBReader.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "4096aaf47ea6",
+      "date": "2023-02-11",
+      "seed": "app/src/main/res/layout/subscription_item.xml",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/adapter/CoverLoader.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/SubscriptionsRecyclerAdapter.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/SubscriptionFragment.java",
+        "core/src/main/res/values/colors.xml",
+        "core/src/main/res/values/styles.xml",
+        "ui/glide/src/main/java/de/danoeh/antennapod/ui/glide/ApGlideModule.java",
+        "ui/glide/src/main/java/de/danoeh/antennapod/ui/glide/PaletteBitmap.java",
+        "ui/glide/src/main/java/de/danoeh/antennapod/ui/glide/PaletteBitmapResource.java",
+        "ui/glide/src/main/java/de/danoeh/antennapod/ui/glide/PaletteBitmapTranscoder.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/adapter/SubscriptionsRecyclerAdapter.java",
+        "app/src/main/res/layout/fragment_subscriptions.xml",
+        "ui/common/src/main/java/de/danoeh/antennapod/ui/common/TriangleLabelView.java",
+        "ui/common/src/main/java/de/danoeh/antennapod/ui/common/SquareImageView.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/SubscriptionFragment.java",
+        "app/src/main/res/layout/quick_feed_discovery_item.xml",
+        "app/src/main/res/layout/horizontal_itemlist_item.xml",
+        "app/src/main/java/de/danoeh/antennapod/adapter/CoverLoader.java",
+        "core/src/main/res/values/colors.xml",
+        "app/src/main/res/layout/horizontal_feed_item.xml"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "34553475d9a2",
+      "date": "2023-02-25",
+      "seed": "app/src/main/java/de/danoeh/antennapod/activity/VideoplayerActivity.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/fragment/ChaptersFragment.java",
+        "app/src/main/res/menu/mediaplayer.xml",
+        "ui/i18n/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/activity/MainActivity.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/PlaybackService.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/playback/PlaybackController.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/AudioPlayerFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/dialog/VariableSpeedDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/dialog/PlaybackControlsDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/adapter/ChaptersListAdapter.java",
+        "app/src/main/java/de/danoeh/antennapod/dialog/SleepTimerDialog.java",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/DBWriter.java",
+        "app/src/main/java/de/danoeh/antennapod/dialog/SkipPreferenceDialog.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "84e1ff248f6e",
+      "date": "2023-04-15",
+      "seed": "app/src/main/java/de/danoeh/antennapod/fragment/preferences/MainPreferencesFragment.java",
+      "ground_truth": [
+        "app/src/main/res/xml/preferences.xml",
+        "ui/i18n/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/activity/PreferenceActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/BugReportActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/preferences/about/AboutFragment.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/IntentUtils.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/preferences/UserInterfacePreferencesFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/preferences/synchronization/SynchronizationPreferencesFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/preferences/ImportExportPreferencesFragment.java",
+        "app/src/main/res/xml/preferences.xml",
+        "app/src/main/java/de/danoeh/antennapod/menuhandler/FeedItemMenuHandler.java",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/DBWriter.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "7b5d366536b1",
+      "date": "2023-06-03",
+      "seed": "app/src/free/java/de/danoeh/antennapod/dialog/RatingDialog.java",
+      "ground_truth": [
+        "ui/i18n/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/activity/MainActivity.java",
+        "app/src/play/java/de/danoeh/antennapod/dialog/RatingDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/OnlineFeedViewActivity.java",
+        "core/src/main/java/de/danoeh/antennapod/core/dialog/ConfirmationDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/OpmlImportActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/VideoplayerActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/BugReportActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/actions/FeedMultiSelectActionHandler.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/DiscoveryFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/preferences/ImportExportPreferencesFragment.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "c38b2634582d",
+      "date": "2023-10-06",
+      "seed": "app/src/main/res/layout/feeditemlist_header.xml",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/dialog/VariableSpeedDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/view/viewholder/HorizontalItemViewHolder.java",
+        "app/src/main/res/layout/addfeed.xml",
+        "app/src/main/res/layout/episodes_list_fragment.xml",
+        "app/src/main/res/layout/feed_item_list_fragment.xml",
+        "app/src/main/res/layout/fragment_itunes_search.xml",
+        "app/src/main/res/layout/fragment_subscriptions.xml",
+        "app/src/main/res/layout/home_section.xml",
+        "app/src/main/res/layout/queue_fragment.xml",
+        "app/src/main/res/layout/search_fragment.xml",
+        "app/src/main/res/layout/simple_list_fragment.xml",
+        "app/src/main/res/layout/subscription_item.xml",
+        "ui/common/src/main/res/layout/pager_fragment.xml",
+        "ui/i18n/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/feedinfo.xml",
+        "app/src/main/res/layout/feed_item_list_fragment.xml",
+        "core/src/main/res/values/styles.xml",
+        "app/src/main/java/de/danoeh/antennapod/fragment/FeedInfoFragment.java",
+        "core/src/main/res/values/colors.xml",
+        "core/src/main/res/layout/more_content_list_footer.xml",
+        "app/src/main/res/layout/audioplayer_fragment.xml",
+        "ui/i18n/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/layout/onlinefeedview_activity.xml",
+        "app/src/main/java/de/danoeh/antennapod/fragment/FeedItemlistFragment.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "6177cc246099",
+      "date": "2023-11-26",
+      "seed": "core/src/main/java/de/danoeh/antennapod/core/storage/FeedItemDuplicateGuesser.java",
+      "ground_truth": [
+        "core/src/test/java/de/danoeh/antennapod/core/storage/FeedItemDuplicateGuesserTest.java"
+      ],
+      "hybrid_top_10": [
+        "core/src/test/java/de/danoeh/antennapod/core/storage/FeedItemDuplicateGuesserTest.java",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/DBTasks.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/FeedMedia.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/PlaybackService.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/FeedItem.java",
+        "core/src/test/java/android/text/TextUtils.java",
+        "core/src/test/java/de/danoeh/antennapod/core/storage/DbTasksTest.java",
+        "core/src/test/java/de/danoeh/antennapod/core/feed/FeedItemTest.java",
+        "playback/cast/src/play/java/de/danoeh/antennapod/playback/cast/MediaInfoCreator.java",
+        "core/src/main/java/de/danoeh/antennapod/core/feed/LocalFeedUpdater.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "c7c5ab567b26",
+      "date": "2024-02-16",
+      "seed": "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/downloads/DownloadStatisticsListAdapter.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/fragment/QueueFragment.java",
+        "ui/i18n/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/StatisticsListAdapter.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/downloads/DownloadStatisticsFragment.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/PieChartView.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/feed/FeedStatisticsDialogFragment.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/subscriptions/PlaybackStatisticsListAdapter.java",
+        "ui/statistics/src/main/res/layout/statistics_listitem_total.xml",
+        "core/src/main/java/de/danoeh/antennapod/core/storage/StatisticsItem.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/feed/FeedStatisticsFragment.java",
+        "ui/statistics/src/main/res/layout/feed_statistics_dialog.xml",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/StatisticsFragment.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "baa58ac17f43",
+      "date": "2024-03-10",
+      "seed": "core/src/play/java/de/danoeh/antennapod/core/service/playback/WearMediaSession.java",
+      "ground_truth": [
+        "app/src/play/java/de/danoeh/antennapod/dialog/RatingDialog.java",
+        "core/src/free/java/de/danoeh/antennapod/core/service/playback/WearMediaSession.java"
+      ],
+      "hybrid_top_10": [
+        "core/src/free/java/de/danoeh/antennapod/core/service/playback/WearMediaSession.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/PlaybackService.java",
+        "net/download/service-interface/src/main/java/de/danoeh/antennapod/net/download/serviceinterface/DownloadRequest.java",
+        "playback/cast/src/play/java/de/danoeh/antennapod/playback/cast/CastPsmp.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/LocalPSMP.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/PlaybackServiceNotificationBuilder.java",
+        "playback/cast/src/play/java/de/danoeh/antennapod/playback/cast/CastOptionsProvider.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/MainActivity.java",
+        "core/src/main/java/de/danoeh/antennapod/core/service/playback/ExoPlayerWrapper.java",
+        "playback/cast/src/play/java/de/danoeh/antennapod/playback/cast/MediaInfoCreator.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "0c8c9a89a371",
+      "date": "2024-03-29",
+      "seed": "app/src/main/java/de/danoeh/antennapod/fragment/preferences/about/AboutFragment.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/activity/PreferenceActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/preferences/MainPreferencesFragment.java",
+        "app/src/main/res/layout/settings_activity.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/activity/PreferenceActivity.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/ContributorsPagerFragment.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/LicensesFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/preferences/MainPreferencesFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/FeedInfoFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/view/ShownotesWebView.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/BugReportActivity.java",
+        "core/src/main/java/de/danoeh/antennapod/core/util/IntentUtils.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/NotificationPreferencesFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/fragment/preferences/DownloadsPreferencesFragment.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "7b048ed57916",
+      "date": "2024-04-24",
+      "seed": "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/SpecialThanksFragment.java",
+      "ground_truth": [
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/DevelopersFragment.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/SimpleIconListAdapter.java"
+      ],
+      "hybrid_top_10": [
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/TranslatorsFragment.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/ContributorsPagerFragment.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/DevelopersFragment.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/SimpleIconListAdapter.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/LicensesFragment.java",
+        "ui/preferences/src/main/res/layout/simple_icon_list_item.xml",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/synchronization/GpodderAuthenticationFragment.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/synchronization/SynchronizationPreferencesFragment.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/synchronization/NextcloudAuthenticationFragment.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/about/AboutFragment.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "ee3c1646f3e9",
+      "date": "2024-06-18",
+      "seed": "app/src/main/java/de/danoeh/antennapod/ui/screen/feed/FeedItemlistFragment.java",
+      "ground_truth": [
+        "app/src/main/res/menu/feedlist.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/feed/FeedInfoFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/EpisodeItemListAdapter.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/SearchFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/onlinefeedview/OnlineFeedViewActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/episode/ItemPagerFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/download/CompletedDownloadsFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/EpisodeItemViewHolder.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/FeedItemMenuHandler.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/episode/ItemFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/EpisodesListFragment.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "b06caeadec50",
+      "date": "2024-09-14",
+      "seed": "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/AutoDownloadPreferencesFragment.java",
+      "ground_truth": [
+        "net/common/src/main/java/de/danoeh/antennapod/net/common/NetworkUtils.java",
+        "storage/preferences/src/main/java/de/danoeh/antennapod/storage/preferences/UserPreferences.java",
+        "ui/i18n/src/main/res/values/strings.xml",
+        "ui/preferences/src/main/res/xml/preferences_autodownload.xml"
+      ],
+      "hybrid_top_10": [
+        "storage/preferences/src/main/java/de/danoeh/antennapod/storage/preferences/UserPreferences.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/preferences/PreferenceActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/preferences/AutomaticDeletionPreferencesFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/preferences/DownloadsPreferencesFragment.java",
+        "app/src/androidTest/java/de/test/antennapod/ui/PreferencesTest.java",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/NotificationPreferencesFragment.java",
+        "ui/preferences/src/main/res/xml/preferences_autodownload.xml",
+        "ui/preferences/src/main/java/de/danoeh/antennapod/ui/preferences/screen/synchronization/SynchronizationPreferencesFragment.java",
+        "ui/preferences/src/main/res/xml/preferences_user_interface.xml",
+        "ui/preferences/src/main/res/xml/preferences_downloads.xml"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "a0b751e64dcb",
+      "date": "2024-10-27",
+      "seed": "storage/database/src/main/java/de/danoeh/antennapod/storage/database/ItemEnqueuePositionCalculator.java",
+      "ground_truth": [
+        "config/checkstyle/checkstyle.xml",
+        "net/sync/gpoddernet/src/main/java/de/danoeh/antennapod/net/sync/gpoddernet/model/GpodnetUploadChangesResponse.java"
+      ],
+      "hybrid_top_10": [
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/DBWriter.java",
+        "storage/database/src/test/java/de/danoeh/antennapod/storage/database/ItemEnqueuePositionCalculatorTest.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/FeedDatabaseWriter.java",
+        "net/sync/service/src/main/java/de/danoeh/antennapod/net/sync/service/SyncService.java",
+        "net/sync/service-interface/src/main/java/de/danoeh/antennapod/net/sync/serviceinterface/SynchronizationQueueSink.java",
+        "storage/preferences/src/main/java/de/danoeh/antennapod/storage/preferences/UserPreferences.java",
+        "app/src/androidTest/java/de/test/antennapod/playback/PlaybackTest.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/MainActivity.java",
+        "net/sync/service/src/main/java/de/danoeh/antennapod/net/sync/service/EpisodeActionFilter.java",
+        "net/download/service-interface/src/main/java/de/danoeh/antennapod/net/download/serviceinterface/FeedUpdateManager.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "c8847bf76ff6",
+      "date": "2025-01-05",
+      "seed": "app/src/main/res/layout/home_fragment.xml",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/home/HomeFragment.java",
+        "ui/i18n/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/queue_fragment.xml",
+        "app/src/main/res/layout/simple_list_fragment.xml",
+        "app/src/main/res/layout/feedinfo.xml",
+        "app/src/main/res/layout/feed_item_list_fragment.xml",
+        "app/src/main/res/layout/audioplayer_fragment.xml",
+        "app/src/main/res/layout/episodes_list_fragment.xml",
+        "app/src/main/res/layout/fragment_subscriptions.xml",
+        "app/src/main/res/layout/addfeed.xml",
+        "app/src/main/res/layout/nav_listitem.xml",
+        "ui/i18n/src/main/res/values-ar/strings.xml"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "613dcc143f46",
+      "date": "2025-02-15",
+      "seed": "app/src/main/java/de/danoeh/antennapod/ui/screen/feed/preferences/FeedSettingsFragment.java",
+      "ground_truth": [
+        "ui/preferences/src/main/res/values/arrays.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/feed/FeedItemlistFragment.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/FeedPreferences.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/DBWriter.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/feed/preferences/TagSettingsDialog.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/feed/preferences/FeedPreferenceSkipDialog.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/DBReader.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/Feed.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/feed/preferences/EpisodeFilterDialog.java",
+        "storage/preferences/src/main/java/de/danoeh/antennapod/storage/preferences/UserPreferences.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/subscriptions/FeedMultiSelectActionHandler.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "f21c553e6c4f",
+      "date": "2025-04-03",
+      "seed": "ui/common/src/main/res/drawable/scrollbar_track.xml",
+      "ground_truth": [
+        "ui/common/src/main/res/drawable/scrollbar_thumb_default.xml",
+        "ui/common/src/main/res/drawable/scrollbar_thumb_pressed_dark.xml",
+        "ui/common/src/main/res/drawable/scrollbar_thumb_pressed_light.xml"
+      ],
+      "hybrid_top_10": [
+        "ui/common/src/main/res/color/button_bg_selector.xml",
+        "ui/common/src/main/res/drawable/scrollbar_thumb_light.xml",
+        "ui/common/src/main/res/drawable/scrollbar_thumb_dark.xml",
+        "ui/common/src/main/res/values-v23/styles.xml",
+        "ui/common/src/main/res/values-v27/styles.xml",
+        "ui/common/src/main/res/values/styles.xml",
+        "ui/common/src/main/res/drawable/ic_drag_darktheme.xml",
+        "ui/common/src/main/res/drawable/ic_drag_lighttheme.xml",
+        "ui/common/src/main/res/drawable/launcher_animate.xml",
+        "ui/common/src/main/res/drawable/scrollbar_thumb_pressed_dark.xml"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "5b43cfe5c0bf",
+      "date": "2025-06-25",
+      "seed": "parser/feed/src/main/java/de/danoeh/antennapod/parser/feed/namespace/Media.java",
+      "ground_truth": [
+        "parser/feed/src/main/java/de/danoeh/antennapod/parser/feed/namespace/Atom.java",
+        "parser/feed/src/main/java/de/danoeh/antennapod/parser/feed/namespace/Rss20.java"
+      ],
+      "hybrid_top_10": [
+        "parser/feed/src/main/java/de/danoeh/antennapod/parser/feed/namespace/Itunes.java",
+        "parser/feed/src/main/java/de/danoeh/antennapod/parser/feed/namespace/Rss20.java",
+        "parser/feed/src/main/java/de/danoeh/antennapod/parser/feed/namespace/Namespace.java",
+        "parser/feed/src/main/java/de/danoeh/antennapod/parser/feed/SyndHandler.java",
+        "parser/feed/src/main/java/de/danoeh/antennapod/parser/feed/element/AtomText.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/FeedMedia.java",
+        "parser/feed/src/main/java/de/danoeh/antennapod/parser/feed/element/SyndElement.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/internal/LocalPSMP.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/PlaybackService.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/PodDBAdapter.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "3fa9607d729f",
+      "date": "2025-08-31",
+      "seed": "app/src/main/java/de/danoeh/antennapod/activity/MainActivity.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/drawer/BottomNavigation.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/video/VideoplayerActivity.java",
+        "storage/preferences/src/main/java/de/danoeh/antennapod/storage/preferences/UserPreferences.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/feed/FeedItemlistFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/drawer/NavDrawerFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/queue/QueueFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/preferences/PreferenceActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/OpmlImportActivity.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/subscriptions/SubscriptionFragment.java",
+        "app/src/main/res/layout/main.xml",
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/EpisodesListFragment.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "c122fa544d3d",
+      "date": "2025-10-30",
+      "seed": "app/src/main/res/menu/search.xml",
+      "ground_truth": [
+        "ui/discovery/src/main/res/menu/online_search.xml"
+      ],
+      "hybrid_top_10": [
+        "ui/discovery/src/main/res/menu/online_search.xml",
+        "ui/i18n/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/menu/inbox.xml",
+        "app/src/main/res/menu/downloads_completed.xml",
+        "app/src/main/res/menu/queue.xml",
+        "app/src/main/res/menu/home.xml",
+        "app/src/main/res/menu/feedlist.xml",
+        "app/src/main/res/menu/multi_select_options.xml",
+        "app/src/main/res/menu/download_log.xml",
+        "app/src/main/res/menu/episodes.xml"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "a2fc75dff78b",
+      "date": "2025-12-10",
+      "seed": "app/src/main/res/layout/subscription_grid_item.xml",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/subscriptions/SubscriptionViewHolder.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/subscriptions/SubscriptionsRecyclerAdapter.java",
+        "ui/common/src/main/res/drawable/ic_checkbox_background.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/subscriptions/SubscriptionsRecyclerAdapter.java",
+        "app/src/main/res/layout/subscription_list_item.xml",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/subscriptions/SubscriptionViewHolder.java",
+        "app/src/main/res/layout/fragment_subscriptions.xml",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/subscriptions/SubscriptionFragment.java",
+        "ui/common/src/main/java/de/danoeh/antennapod/ui/common/SquareImageView.java",
+        "app/src/main/res/layout/horizontal_itemlist_item.xml",
+        "app/src/main/res/layout/horizontal_feed_item.xml",
+        "ui/discovery/src/main/res/layout/quick_feed_discovery_item.xml",
+        "ui/common/src/main/res/values/styles.xml"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "9d0cee2b7112",
+      "date": "2026-01-19",
+      "seed": "app/src/main/res/layout/feeditemlist_item.xml",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/EpisodeItemListRecyclerView.java",
+        "app/src/main/res/layout/horizontal_itemlist_item.xml",
+        "ui/common/src/main/java/de/danoeh/antennapod/ui/common/CircularProgressBar.java",
+        "ui/common/src/main/res/values/dimens.xml",
+        "ui/common/src/main/res/values/styles.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/EpisodeItemViewHolder.java",
+        "ui/common/src/main/res/values/styles.xml",
+        "app/src/main/res/layout/swipeactions_row.xml",
+        "app/src/main/res/layout/secondary_action.xml",
+        "app/src/main/res/layout/external_player_fragment.xml",
+        "ui/common/src/main/res/values/colors.xml",
+        "app/src/main/res/layout/feeditem_fragment.xml",
+        "app/src/main/res/layout/simplechapter_item.xml",
+        "app/src/main/res/layout/horizontal_itemlist_item.xml",
+        "app/src/main/res/layout/downloadlog_item.xml"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "e130dff21c62",
+      "date": "2026-02-28",
+      "seed": "playback/service/src/main/java/de/danoeh/antennapod/playback/service/Media3PlaybackService.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/SleepTimerDialog.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/internal/MediaLibrarySessionCallback.java"
+      ],
+      "hybrid_top_10": [
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/internal/MediaLibrarySessionCallback.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/PlaybackService.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/video/Media3VideoPlayerActivity.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/PlaybackController.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/internal/ExoPlayerUtils.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/DBWriter.java",
+        "playback/cast/src/free/java/de/danoeh/antennapod/playback/cast/CastPlayerWrapper.java",
+        "ui/widget/src/main/java/de/danoeh/antennapod/ui/widget/WidgetUpdater.java",
+        "playback/base/src/main/java/de/danoeh/antennapod/playback/base/MediaItemAdapter.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/internal/PlayableUtils.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "3b87d14084f5",
+      "date": "2026-04-12",
+      "seed": "playback/base/src/main/java/de/danoeh/antennapod/playback/base/MediaItemAdapter.java",
+      "ground_truth": [
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/internal/MediaLibrarySessionCallback.java"
+      ],
+      "hybrid_top_10": [
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/Media3PlaybackService.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/internal/MediaLibrarySessionCallback.java",
+        "playback/cast/src/play/java/de/danoeh/antennapod/playback/cast/CastPlayerWrapper.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/PlaybackServiceStarter.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/FeedMedia.java",
+        "system/src/main/java/de/danoeh/antennapod/system/utils/ThreadUtils.java",
+        "net/sync/service-interface/src/main/java/de/danoeh/antennapod/net/sync/serviceinterface/EpisodeAction.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/FeedItem.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/Feed.java",
+        "app/src/main/java/de/danoeh/antennapod/activity/MainActivity.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "7a362e12ff9a",
+      "date": "2026-05-14",
+      "seed": "net/common/src/main/java/de/danoeh/antennapod/net/common/RedirectChecker.java",
+      "ground_truth": [
+        "playback/base/src/main/java/de/danoeh/antennapod/playback/base/MediaItemAdapter.java"
+      ],
+      "hybrid_top_10": [
+        "net/download/service/src/main/java/de/danoeh/antennapod/net/download/service/feed/remote/HttpDownloader.java",
+        "net/sync/service/src/main/java/de/danoeh/antennapod/net/sync/service/SyncService.java",
+        "net/common/src/main/java/de/danoeh/antennapod/net/common/AntennapodHttpClient.java",
+        "net/sync/service-interface/src/main/java/de/danoeh/antennapod/net/sync/serviceinterface/EpisodeAction.java",
+        "net/common/src/main/java/de/danoeh/antennapod/net/common/BasicAuthorizationInterceptor.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/MediaSizeLoader.java",
+        "net/discovery/src/main/java/de/danoeh/antennapod/net/discovery/FyydPodcastSearcher.java",
+        "net/discovery/src/main/java/de/danoeh/antennapod/net/discovery/ItunesTopListLoader.java",
+        "net/discovery/src/main/java/de/danoeh/antennapod/net/discovery/ItunesPodcastSearcher.java",
+        "net/sync/gpoddernet/src/main/java/de/danoeh/antennapod/net/sync/nextcloud/NextcloudSyncService.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "07b74753fb1f",
+      "date": "2026-07-28",
+      "seed": "ui/statistics/src/main/res/layout/feed_statistics_dialog.xml",
+      "ground_truth": [
+        "ui/common/src/main/res/values/styles.xml",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/PieChartView.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/feed/FeedStatisticsDialogFragment.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/feed/FeedStatisticsFragment.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/years/BarChartView.java"
+      ],
+      "hybrid_top_10": [
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/feed/FeedStatisticsDialogFragment.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/downloads/DownloadStatisticsListAdapter.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/feed/FeedStatisticsFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/feed/FeedInfoFragment.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/subscriptions/PlaybackStatisticsListAdapter.java",
+        "ui/app-start-intent/src/main/java/de/danoeh/antennapod/ui/appstartintent/MainActivityStarter.java",
+        "ui/preferences/src/main/res/layout/settings_activity.xml",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/downloads/DownloadStatisticsFragment.java",
+        "ui/statistics/src/main/java/de/danoeh/antennapod/ui/statistics/subscriptions/SubscriptionStatisticsFragment.java",
+        "ui/i18n/src/main/res/values-ar/strings.xml"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "333156b6352d",
+      "date": "2026-09-24",
+      "seed": "storage/database/src/main/java/de/danoeh/antennapod/storage/database/LongList.java",
+      "ground_truth": [
+        "model/src/main/java/de/danoeh/antennapod/model/feed/Chapter.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/FeedFunding.java"
+      ],
+      "hybrid_top_10": [
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/DBReader.java",
+        "net/download/service/src/test/java/de/danoeh/antennapod/net/download/service/episode/autodownload/DbReaderTest.java",
+        "net/sync/service/src/main/java/de/danoeh/antennapod/net/sync/service/SyncService.java",
+        "app/src/androidTest/java/de/test/antennapod/playback/PlaybackTest.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/DBWriter.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/PodDBAdapter.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/FeedItem.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/NavDrawerData.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/FeedDatabaseWriter.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/FeedMedia.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "d7d1f51d8e92",
+      "date": "2026-11-28",
+      "seed": "ui/chapters/src/main/java/de/danoeh/antennapod/ui/chapters/ChapterUtils.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/audio/AudioPlayerFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/audio/CoverFragment.java",
+        "net/download/service/src/main/java/de/danoeh/antennapod/net/download/service/episode/MediaDownloadedHandler.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/Media3PlaybackService.java"
+      ],
+      "hybrid_top_10": [
+        "ui/chapters/src/test/java/de/danoeh/antennapod/ui/chapters/ChapterUtilsTest.java",
+        "parser/media/src/main/java/de/danoeh/antennapod/parser/media/MediaFormatDetector.java",
+        "parser/media/src/test/java/de/danoeh/antennapod/parser/media/MediaFormatDetectorTest.java",
+        "model/src/main/java/de/danoeh/antennapod/model/feed/FeedMedia.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/audio/CoverFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/chapter/ChaptersFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/audio/AudioPlayerFragment.java",
+        "ui/chapters/src/main/java/de/danoeh/antennapod/ui/chapters/ChapterMerger.java",
+        "parser/media/src/main/java/de/danoeh/antennapod/parser/media/vorbis/VorbisCommentChapterReader.java",
+        "net/download/service/src/main/java/de/danoeh/antennapod/net/download/service/episode/MediaDownloadedHandler.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "007511ea42dc",
+      "date": "2026-12-19",
+      "seed": "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/FeedItemMenuHandler.java",
+      "ground_truth": [
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/EpisodeItemListAdapter.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/HorizontalItemListAdapter.java",
+        "app/src/main/res/menu/feeditem_options.xml",
+        "app/src/main/res/menu/feeditemlist_context.xml",
+        "app/src/main/res/values/ids.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/EpisodeMultiSelectActionHandler.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/feed/FeedItemlistFragment.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/DBWriter.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/episodeslist/EpisodesListFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/audio/AudioPlayerFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/queue/QueueFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/SearchFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/episode/ItemPagerFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/download/CompletedDownloadsFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/view/LocalDeleteModal.java"
+      ]
+    },
+    {
+      "repo": "AntennaPod/AntennaPod",
+      "commit": "6ab1c20ccdea",
+      "date": "2026-12-30",
+      "seed": "playback/service/src/main/java/de/danoeh/antennapod/playback/service/Media3PlaybackService.java",
+      "ground_truth": [
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/internal/ExoPlayerUtils.java",
+        "storage/preferences/src/main/java/de/danoeh/antennapod/storage/preferences/SleepTimerPreferences.java"
+      ],
+      "hybrid_top_10": [
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/internal/MediaLibrarySessionCallback.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/audio/CoverFragment.java",
+        "app/src/main/java/de/danoeh/antennapod/ui/screen/playback/video/Media3VideoPlayerActivity.java",
+        "playback/base/src/main/java/de/danoeh/antennapod/playback/base/MediaItemAdapter.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/Media3MediaButtonReceiver.java",
+        "storage/database/src/main/java/de/danoeh/antennapod/storage/database/DBWriter.java",
+        "ui/app-start-intent/src/main/java/de/danoeh/antennapod/ui/appstartintent/MediaButtonStarter.java",
+        "ui/widget/src/main/java/de/danoeh/antennapod/ui/widget/WidgetUpdater.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/PlaybackController.java",
+        "playback/service/src/main/java/de/danoeh/antennapod/playback/service/internal/PlayableUtils.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "3d9891636801",
+      "date": "2019-09-06",
+      "seed": "src/com/android/calendar/alerts/AlertReceiver.java",
+      "ground_truth": [
+        "src/com/android/calendar/DynamicTheme.java"
+      ],
+      "hybrid_top_10": [
+        "src/com/android/calendar/alerts/AlertService.java",
+        "src/com/android/calendar/alerts/DismissAlarmsService.java",
+        "src/com/android/calendar/alerts/SnoozeAlarmsService.java",
+        "src/com/android/calendar/alerts/AlertActivity.java",
+        "src/com/android/calendar/EventInfoFragment.java",
+        "src/com/android/calendar/alerts/AlertUtils.java",
+        "src/com/android/calendar/alerts/AlarmScheduler.java",
+        "src/com/android/calendar/alerts/QuickResponseActivity.java",
+        "src/com/android/calendar/Utils.java",
+        "src/com/android/calendar/alerts/SnoozeDelayActivity.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "2a2886fd683c",
+      "date": "2019-10-31",
+      "seed": "src/com/android/calendar/alerts/AlertService.java",
+      "ground_truth": [
+        "src/com/android/calendar/AllInOneActivity.java"
+      ],
+      "hybrid_top_10": [
+        "src/com/android/calendar/alerts/AlertReceiver.java",
+        "src/com/android/calendar/AllInOneActivity.java",
+        "src/com/android/calendar/alerts/AlarmScheduler.java",
+        "tests/src/com/android/calendar/alerts/AlertServiceTest.java",
+        "src/com/android/calendar/alerts/SnoozeAlarmsService.java",
+        "src/com/android/calendar/alerts/GlobalDismissManager.java",
+        "src/com/android/calendar/Event.java",
+        "src/com/android/calendar/Utils.java",
+        "src/com/android/calendar/alerts/AlertUtils.java",
+        "src/com/android/calendar/alerts/AlertActivity.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "6299d0ea2a98",
+      "date": "2020-01-18",
+      "seed": "res/xml/general_preferences_nougat_and_less.xml",
+      "ground_truth": [
+        "res/xml/general_preferences_oreo_and_up.xml",
+        "src/com/android/calendar/settings/GeneralPreferences.kt"
+      ],
+      "hybrid_top_10": [
+        "res/xml/general_preferences_oreo_and_up.xml",
+        "res/values/strings.xml",
+        "src/com/android/calendar/settings/GeneralPreferences.kt",
+        "res/values-ar/strings.xml",
+        "src/com/android/calendar/settings/QuickResponsePreferences.kt",
+        "src/com/android/calendar/settings/CalendarPreferences.kt",
+        "src/com/android/calendar/settings/MainListPreferences.kt",
+        "src/com/android/calendar/event/EditEventView.java",
+        "src/com/android/calendar/settings/SettingsActivity.kt",
+        "src/com/android/calendar/AllInOneActivity.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "fe1309ef5aad",
+      "date": "2020-02-03",
+      "seed": "src/com/android/calendar/persistence/Calendar.kt",
+      "ground_truth": [
+        "src/com/android/calendar/persistence/CalendarRepository.kt"
+      ],
+      "hybrid_top_10": [
+        "src/com/android/calendar/persistence/CalendarRepository.kt",
+        "src/com/android/calendar/settings/MainListViewModel.kt",
+        "src/com/android/calendar/settings/MainListPreferences.kt",
+        "src/com/android/calendar/selectcalendars/SelectVisibleCalendarsFragment.java",
+        "src/com/android/calendar/EventInfoFragment.java",
+        "src/com/android/calendar/CalendarApplication.java",
+        "src/com/android/calendar/event/EditEventView.java",
+        "src/com/android/calendar/AllInOneActivity.java",
+        "src/com/android/calendar/Utils.java",
+        "src/com/android/calendar/DayView.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "0da38bc8af8c",
+      "date": "2020-05-23",
+      "seed": "AndroidManifest.xml",
+      "ground_truth": [
+        "res/xml/searchable.xml",
+        "src/com/android/calendar/Utils.java"
+      ],
+      "hybrid_top_10": [
+        "src/com/android/calendar/AllInOneActivity.java",
+        "src/com/android/calendar/SearchActivity.java",
+        "src/com/android/calendar/alerts/AlertService.java",
+        "src/com/android/calendar/event/EditEventActivity.java",
+        "src/com/android/calendar/alerts/DismissAlarmsService.java",
+        "src/com/android/calendar/alerts/SnoozeAlarmsService.java",
+        "src/com/android/calendar/EventInfoActivity.java",
+        "src/com/android/calendar/GoogleCalendarUriIntentFilter.java",
+        "src/com/android/calendar/AsyncQueryServiceHelper.java",
+        "src/com/android/calendar/alerts/AlertActivity.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "d625896264af",
+      "date": "2020-08-22",
+      "seed": "res/layout/widget_item.xml",
+      "ground_truth": [
+        "AndroidManifest.xml",
+        "res/layout/appwidget.xml",
+        "res/layout/widget_all_day_item.xml",
+        "res/values/colors.xml",
+        "res/values/styles.xml",
+        "src/com/android/calendar/widget/CalendarAppWidgetProvider.java",
+        "src/com/android/calendar/widget/CalendarAppWidgetService.java"
+      ],
+      "hybrid_top_10": [
+        "res/layout/widget_all_day_item.xml",
+        "src/com/android/calendar/widget/CalendarAppWidgetService.java",
+        "res/layout/appwidget_loading.xml",
+        "res/layout/appwidget_no_events.xml",
+        "res/layout/appwidget_day.xml",
+        "res/layout/agenda_item.xml",
+        "tests/src/com/android/calendar/widget/CalendarAppWidgetServiceTest.java",
+        "res/layout-sw600dp/agenda_item.xml",
+        "res/layout/appwidget.xml",
+        "res/values/colors.xml"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "5252955f2d2f",
+      "date": "2020-10-16",
+      "seed": "src/com/android/calendar/AllInOneActivity.java",
+      "ground_truth": [
+        "res/layout/all_in_one_material.xml",
+        "res/layout/simple_frame_layout_material.xml",
+        "src/com/android/calendar/AboutActivity.kt",
+        "src/com/android/calendar/SearchActivity.java",
+        "src/com/android/calendar/alerts/AlertActivity.java",
+        "src/com/android/calendar/event/EditEventActivity.java",
+        "src/com/android/calendar/settings/SettingsActivity.kt"
+      ],
+      "hybrid_top_10": [
+        "src/com/android/calendar/DayView.java",
+        "src/com/android/calendar/Utils.java",
+        "src/com/android/calendar/EventInfoFragment.java",
+        "src/com/android/calendar/alerts/AlertService.java",
+        "src/com/android/calendar/EventInfoActivity.java",
+        "AndroidManifest.xml",
+        "src/com/android/calendar/CalendarController.java",
+        "src/com/android/calendar/agenda/AgendaFragment.java",
+        "src/com/android/calendar/Event.java",
+        "src/com/android/calendar/alerts/DismissAlarmsService.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "92dd9d4618b1",
+      "date": "2020-11-28",
+      "seed": "res/layout/edit_event.xml",
+      "ground_truth": [
+        "res/layout/edit_event_all.xml",
+        "res/layout/edit_event_single_column.xml"
+      ],
+      "hybrid_top_10": [
+        "res/layout/edit_event_single_column.xml",
+        "src/com/android/calendar/event/EditEventFragment.java",
+        "res/layout/edit_event_all.xml",
+        "res/layout/edit_event_custom_actionbar.xml",
+        "res/layout/recurrencepicker.xml",
+        "src/com/android/calendar/event/EditEventView.java",
+        "res/values-af/strings.xml",
+        "res/layout/event_info.xml",
+        "res/layout/event_info_dialog.xml",
+        "res/values/styles.xml"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "01b6781fe89d",
+      "date": "2020-12-24",
+      "seed": "src/com/android/calendar/settings/CalendarPreferences.kt",
+      "ground_truth": [
+        "src/com/android/calendar/settings/GeneralPreferences.kt",
+        "src/com/android/calendar/settings/MainListPreferences.kt"
+      ],
+      "hybrid_top_10": [
+        "src/com/android/calendar/settings/MainListPreferences.kt",
+        "src/com/android/calendar/persistence/CalendarRepository.kt",
+        "src/com/android/calendar/settings/CalendarColorPickerDialogX.kt",
+        "src/com/android/calendar/settings/CalendarDataStore.kt",
+        "src/com/android/calendar/settings/ColorFilterExtension.kt",
+        "src/com/android/calendar/settings/GeneralPreferences.kt",
+        "src/com/android/calendar/settings/QuickResponsePreferences.kt",
+        "src/com/android/calendar/settings/SettingsActivity.kt",
+        "src/com/android/calendar/Utils.java",
+        "src/com/android/calendar/settings/ViewDetailsPreferences.kt"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "074685d666fe",
+      "date": "2021-04-01",
+      "seed": "res/values/themes.xml",
+      "ground_truth": [
+        "AndroidManifest.xml",
+        "res/values/styles.xml"
+      ],
+      "hybrid_top_10": [
+        "res/values/colors.xml",
+        "res/values/styles.xml",
+        "src/com/android/calendar/DynamicTheme.java",
+        "res/values/attrs.xml",
+        "src/com/android/calendar/AllInOneActivity.java",
+        "src/com/android/calendar/SearchActivity.java",
+        "src/com/android/calendar/EventInfoFragment.java",
+        "src/com/android/calendar/DayView.java",
+        "src/com/android/calendar/settings/GeneralPreferences.kt",
+        "src/com/android/calendar/agenda/AgendaAdapter.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "8cd97b76bb84",
+      "date": "2021-07-11",
+      "seed": "res/values/themes.xml",
+      "ground_truth": [
+        "res/values/styles.xml"
+      ],
+      "hybrid_top_10": [
+        "res/values/styles.xml",
+        "res/values/colors.xml",
+        "src/com/android/calendar/DynamicTheme.java",
+        "AndroidManifest.xml",
+        "src/com/android/calendar/settings/CalendarPreferences.kt",
+        "res/values/attrs.xml",
+        "src/com/android/calendar/AllInOneActivity.java",
+        "src/com/android/calendar/SearchActivity.java",
+        "src/com/android/calendar/EventInfoFragment.java",
+        "src/com/android/calendar/DayView.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "e09d38660a22",
+      "date": "2021-12-20",
+      "seed": "res/xml-v29/general_preferences.xml",
+      "ground_truth": [
+        "res/xml-v26/general_preferences.xml",
+        "res/xml/general_preferences.xml"
+      ],
+      "hybrid_top_10": [
+        "res/xml-v26/general_preferences.xml",
+        "res/xml/general_preferences.xml",
+        "res/values/strings.xml",
+        "res/values-ar/strings.xml",
+        "src/com/android/calendar/settings/GeneralPreferences.kt",
+        "res/values-af/strings.xml",
+        "res/xml/view_details_preferences.xml",
+        "res/values/arrays.xml",
+        "src/com/android/calendar/DynamicTheme.java",
+        "res/values-v29/arrays.xml"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "198c2738c4b0",
+      "date": "2022-03-06",
+      "seed": "res/layout/appwidget.xml",
+      "ground_truth": [
+        "src/com/android/calendar/widget/CalendarAppWidgetProvider.java"
+      ],
+      "hybrid_top_10": [
+        "src/com/android/calendar/widget/CalendarAppWidgetProvider.java",
+        "res/xml/appwidget_info.xml",
+        "res/values/colors.xml",
+        "src/com/android/calendar/widget/CalendarAppWidgetService.java",
+        "res/layout/widget_item.xml",
+        "res/values/styles.xml",
+        "res/layout/widget_all_day_item.xml",
+        "res/layout/appwidget_loading.xml",
+        "src/com/android/calendar/Utils.java",
+        "res/layout/appwidget_no_events.xml"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "8cd798fc8899",
+      "date": "2022-03-13",
+      "seed": "src/com/android/calendar/DayView.java",
+      "ground_truth": [
+        "src/com/android/calendar/agenda/AgendaWindowAdapter.java",
+        "src/com/android/calendar/recurrencepicker/RecurrencePickerDialog.java"
+      ],
+      "hybrid_top_10": [
+        "src/com/android/calendar/Utils.java",
+        "src/com/android/calendar/AllInOneActivity.java",
+        "src/com/android/calendar/Event.java",
+        "src/com/android/calendar/CalendarController.java",
+        "src/com/android/calendar/DeleteEventHelper.java",
+        "src/com/android/calendar/DayFragment.java",
+        "src/com/android/calendar/EventInfoFragment.java",
+        "src/com/android/calendar/month/MonthWeekEventsView.java",
+        "src/com/android/calendar/settings/GeneralPreferences.kt",
+        "src/com/android/calendar/EventGeometry.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "67ac4195b373",
+      "date": "2022-07-13",
+      "seed": "res/values/strings.xml",
+      "ground_truth": [
+        "res/xml-v26/general_preferences.xml",
+        "res/xml/general_preferences.xml"
+      ],
+      "hybrid_top_10": [
+        "res/values/arrays.xml",
+        "res/xml/general_preferences.xml",
+        "res/xml-v26/general_preferences.xml",
+        "src/com/android/calendar/alerts/AlertService.java",
+        "src/com/android/calendar/Utils.java",
+        "AndroidManifest.xml",
+        "src/com/android/calendar/EventInfoFragment.java",
+        "src/com/android/calendar/AboutFragment.kt",
+        "res/values-ar/strings.xml",
+        "src/com/android/calendar/AllInOneActivity.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "d5369b90f320",
+      "date": "2022-11-10",
+      "seed": "app/src/main/java/com/android/calendar/CalendarEventModel.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/event/EditEventFragment.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java",
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/java/com/android/calendar/event/EditEventFragment.java",
+        "app/src/main/java/com/android/calendar/event/EditEventHelper.java",
+        "app/src/main/java/com/android/calendar/DeleteEventHelper.java",
+        "app/src/main/java/com/android/calendar/event/AttendeesView.java",
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/event/EditEventActivity.java",
+        "app/src/main/java/com/android/calendar/EventInfoActivity.java",
+        "app/src/main/java/com/android/calendar/event/EventViewUtils.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "dddaf2baf774",
+      "date": "2023-04-14",
+      "seed": "app/src/main/res/layout/edit_event_all.xml",
+      "ground_truth": [
+        "app/src/main/res/drawable/ic_colorpicker.xml",
+        "app/src/main/res/layout/edit_reminder_item.xml",
+        "app/src/main/res/layout/event_info.xml",
+        "app/src/main/res/layout/event_info_dialog.xml",
+        "app/src/main/res/values/colors.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/edit_event.xml",
+        "app/src/main/res/layout/edit_event_single_column.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/java/com/android/calendar/event/EditEventFragment.java",
+        "app/src/main/res/values/styles.xml",
+        "app/src/main/res/layout/event_info.xml",
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/res/values-af/strings.xml",
+        "app/src/main/java/com/android/calendar/event/EditEventHelper.java",
+        "app/src/main/java/com/android/calendar/CalendarEventModel.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "877accd1c123",
+      "date": "2023-09-21",
+      "seed": "app/src/main/java/com/android/calendar/AllInOneActivity.java",
+      "ground_truth": [
+        "app/src/main/AndroidManifest.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/EventInfoActivity.java",
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java",
+        "app/src/main/java/com/android/calendar/agenda/AgendaFragment.java",
+        "app/src/main/java/com/android/calendar/DayFragment.java",
+        "app/src/main/java/com/android/calendar/month/MonthByWeekFragment.java",
+        "app/src/main/java/com/android/calendar/selectcalendars/SelectVisibleCalendarsFragment.java",
+        "app/src/main/java/com/android/calendar/alerts/AlertService.java",
+        "app/src/main/java/com/android/calendar/CalendarController.java",
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/SearchActivity.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "7221b8f5d145",
+      "date": "2023-10-28",
+      "seed": "app/src/main/java/com/android/calendar/persistence/CalendarRepository.kt",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt",
+        "app/src/main/java/com/android/calendar/settings/ViewDetailsPreferences.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/persistence/Calendar.kt",
+        "app/src/main/java/com/android/calendar/persistence/ContentProviderLiveData.kt",
+        "app/src/main/java/com/android/calendar/settings/CalendarPreferences.kt",
+        "app/src/main/java/com/android/calendar/settings/MainListViewModel.kt",
+        "app/src/main/java/com/android/calendar/settings/AddOfflineCalendarDialogFragment.kt",
+        "app/src/main/java/com/android/calendar/DeleteEventHelper.java",
+        "app/src/main/java/com/android/calendar/AsyncQueryService.java",
+        "app/src/main/java/com/android/calendar/settings/CalendarDataStore.kt",
+        "app/src/main/java/com/android/calendar/settings/CalendarColorPickerDialogX.kt",
+        "app/src/main/java/com/android/calendar/CalendarColorPickerDialog.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "240a46f7fefe",
+      "date": "2024-02-01",
+      "seed": "app/src/main/res/xml-v26/general_preferences.xml",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/AllInOneActivity.java",
+        "app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/xml/general_preferences.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/xml/general_preferences.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-v29/strings.xml",
+        "app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt",
+        "app/src/main/res/values-af/strings.xml",
+        "app/src/main/res/xml/view_details_preferences.xml",
+        "app/src/main/java/com/android/calendar/AllInOneActivity.java",
+        "app/src/main/java/com/android/calendar/settings/ViewDetailsPreferences.kt"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "4983629b0c0a",
+      "date": "2024-04-03",
+      "seed": "app/src/main/java/com/android/calendar/alerts/AlertReceiver.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/alerts/SnoozeAlarmsService.java",
+        "app/src/main/java/com/android/calendar/alerts/SnoozeDelayActivity.java",
+        "app/src/main/java/com/android/calendar/event/EventViewUtils.java",
+        "app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt",
+        "app/src/main/res/values/arrays.xml",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/alerts/AlertService.java",
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/alerts/DismissAlarmsService.java",
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java",
+        "app/src/main/java/com/android/calendar/alerts/AlertActivity.java",
+        "app/src/main/java/com/android/calendar/alerts/SnoozeAlarmsService.java",
+        "app/src/main/java/com/android/calendar/alerts/AlertUtils.java",
+        "app/src/main/java/com/android/calendar/alerts/AlarmScheduler.java",
+        "app/src/main/java/com/android/calendar/alerts/QuickResponseActivity.java",
+        "app/src/main/java/com/android/calendar/alerts/SnoozeDelayActivity.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "3d3a9450ee91",
+      "date": "2024-06-10",
+      "seed": "app/src/main/res/layout/edit_event_all.xml",
+      "ground_truth": [
+        "app/src/main/res/color/calendar_spinner_item_colors.xml",
+        "app/src/main/res/layout/calendars_spinner_item.xml",
+        "app/src/main/res/values-v31/themes.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/edit_event.xml",
+        "app/src/main/res/layout/edit_event_single_column.xml",
+        "app/src/main/java/com/android/calendar/event/EditEventFragment.java",
+        "app/src/main/res/values/styles.xml",
+        "app/src/main/res/layout/event_info.xml",
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/res/layout/event_info_dialog.xml",
+        "app/src/main/java/com/android/calendar/event/EditEventHelper.java",
+        "app/src/main/java/com/android/calendar/CalendarEventModel.java",
+        "app/src/main/res/values-af/strings.xml"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "cf6b3c4fc57b",
+      "date": "2024-06-10",
+      "seed": "app/src/main/java/com/android/calendar/event/EditEventHelper.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/DeleteEventHelper.java",
+        "app/src/main/java/com/android/calendar/event/EditEventFragment.java",
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/res/layout/calendars_spinner_item.xml",
+        "app/src/main/res/values/attrs.xml",
+        "app/src/main/res/values/colors.xml",
+        "app/src/main/res/values/themes.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/java/com/android/calendar/CalendarEventModel.java",
+        "app/src/main/java/com/android/calendar/event/EditEventFragment.java",
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java",
+        "app/src/main/java/com/android/calendar/DeleteEventHelper.java",
+        "app/src/main/java/com/android/calendar/Event.java",
+        "app/src/main/java/com/android/calendar/event/ExtendedProperty.java",
+        "app/src/main/java/com/android/calendar/event/AttendeesView.java",
+        "app/src/main/java/com/android/calendar/event/CreateEventDialogFragment.java",
+        "app/src/main/java/com/android/calendar/Utils.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "6a17fb0bd7d0",
+      "date": "2024-09-04",
+      "seed": "app/src/main/java/com/android/calendar/AllInOneActivity.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/DynamicTheme.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/alerts/AlertService.java",
+        "app/src/main/java/com/android/calendar/agenda/AgendaFragment.java",
+        "app/src/main/java/com/android/calendar/EventInfoActivity.java",
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java",
+        "app/src/main/java/com/android/calendar/month/MonthByWeekFragment.java",
+        "app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt",
+        "app/src/main/java/com/android/calendar/widget/CalendarAppWidgetProvider.java",
+        "app/src/main/java/com/android/calendar/DayView.java",
+        "app/src/main/java/com/android/calendar/DayFragment.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "098b8498b3e3",
+      "date": "2024-10-17",
+      "seed": "app/src/main/java/com/android/calendar/alerts/AlertUtils.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/alerts/DismissAlarmsService.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/alerts/SnoozeAlarmsService.java",
+        "app/src/main/java/com/android/calendar/EventInfoActivity.java",
+        "app/src/main/java/com/android/calendar/alerts/AlertReceiver.java",
+        "app/src/main/java/com/android/calendar/alerts/AlertService.java",
+        "app/src/main/java/com/android/calendar/alerts/DismissAlarmsService.java",
+        "app/src/main/java/com/android/calendar/alerts/AlarmScheduler.java",
+        "app/src/main/java/com/android/calendar/alerts/AlertActivity.java",
+        "app/src/main/java/com/android/calendar/alerts/AlarmManagerInterface.java",
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/alerts/SnoozeDelayActivity.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "55fc41d5a6e9",
+      "date": "2025-06-23",
+      "seed": "external/colorpicker/res/values/dimens.xml",
+      "ground_truth": [
+        "app/src/main/res/values/dimens.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/colorpicker/ColorPickerPalette.java",
+        "app/src/main/res/layout/color_picker_dialog.xml",
+        "app/src/main/java/com/android/calendar/colorpicker/ColorPickerSwatch.java",
+        "app/src/main/res/values-w1280dp-h752dp/dimens.xml",
+        "app/src/main/java/com/android/calendar/colorpicker/ColorPickerDialog.java",
+        "app/src/main/res/values-sw600dp/dimens.xml",
+        "app/src/main/res/layout/color_picker_swatch.xml",
+        "app/src/main/res/values-land/dimens.xml",
+        "app/src/main/res/values-w800dp-h1232dp/dimens.xml",
+        "app/src/main/res/values-sw600dp-land/dimens.xml"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "a6fe7d9b3e7e",
+      "date": "2025-06-24",
+      "seed": "app/src/main/java/com/android/calendar/settings/TimeZonePickerDialogX.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZonePickerDialog.java",
+        "app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt",
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZonePickerView.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZoneResultAdapter.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZoneInfo.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZoneFilterTypeAdapter.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZonePickerUtils.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZoneData.java",
+        "app/src/main/java/com/android/calendar/colorpicker/ColorPickerDialog.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "aa35f288c85b",
+      "date": "2025-06-28",
+      "seed": "external/chips/res/values/dimen.xml",
+      "ground_truth": [
+        "app/src/main/res/values/dimens.xml"
+      ],
+      "hybrid_top_10": [
+        "external/chips/res/values-v17/styles.xml",
+        "external/chips/src/com/android/ex/chips/DropdownChipLayouter.java",
+        "external/chips/src/com/android/ex/chips/RecipientEditTextView.java",
+        "external/chips/res/values-land/dimen.xml",
+        "external/chips/src/com/android/ex/chips/SingleRecipientArrayAdapter.java",
+        "external/chips/sample/src/com/android/ex/chips/sample/MainActivity.java",
+        "app/src/main/res/layout/chips_recipient_dropdown_item.xml",
+        "external/chips/src/com/android/ex/chips/recipientchip/DrawableRecipientChip.java",
+        "app/src/main/res/values/styles.xml",
+        "external/chips/src/com/android/ex/chips/recipientchip/InvisibleRecipientChip.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "74053aed7081",
+      "date": "2025-06-28",
+      "seed": "external/chips/res/layout/chips_autocomplete_recipient_dropdown_item.xml",
+      "ground_truth": [
+        "external/chips/res/color/chips_dropdown_text.xml",
+        "external/chips/res/drawable/chip_autocomplete_divider_background.xml",
+        "external/chips/res/drawable/chips_dropdown_background.xml",
+        "external/chips/res/drawable/list_item_font_secondary.xml",
+        "external/chips/res/layout/chips_recipient_dropdown_item.xml",
+        "external/chips/res/layout/more_item.xml"
+      ],
+      "hybrid_top_10": [
+        "external/chips/src/com/android/ex/chips/DropdownChipLayouter.java",
+        "external/chips/res/layout/chips_recipient_dropdown_item.xml",
+        "external/chips/res/values-v17/styles.xml",
+        "external/chips/res/values/styles.xml",
+        "external/chips/src/com/android/ex/chips/CircularImageView.java",
+        "external/chips/src/com/android/ex/chips/SingleRecipientArrayAdapter.java",
+        "external/chips/src/com/android/ex/chips/RecipientEditTextView.java",
+        "external/chips/res/values/dimen.xml",
+        "external/chips/src/com/android/ex/chips/RecipientEntry.java",
+        "external/chips/src/com/android/ex/chips/BaseRecipientAdapter.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "a4eabf374d11",
+      "date": "2025-06-28",
+      "seed": "app/src/test/java/com/android/calendar/calendarcommon2/EventRecurrenceTest.java",
+      "ground_truth": [
+        "app/src/test/java/com/android/calendar/calendarcommon2/DurationTest.java",
+        "app/src/test/java/com/android/calendar/calendarcommon2/RRuleTest.java",
+        "app/src/test/java/com/android/calendar/calendarcommon2/RecurrenceProcessorTest.java",
+        "app/src/test/java/com/android/calendar/calendarcommon2/RecurrenceSetTest.java",
+        "app/src/test/java/com/android/calendar/calendarcommon2/TimeTest.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/test/java/com/android/calendar/calendarcommon2/RecurrenceSetTest.java",
+        "app/src/main/java/com/android/calendar/calendarcommon2/EventRecurrence.java",
+        "app/src/test/java/com/android/calendar/calendarcommon2/RecurrenceProcessorTest.java",
+        "app/src/test/java/com/android/calendar/calendarcommon2/RRuleTest.java",
+        "app/src/main/java/com/android/calendar/calendarcommon2/RecurrenceProcessor.java",
+        "app/src/main/java/com/android/calendar/recurrencepicker/RecurrencePickerDialog.java",
+        "app/src/main/java/com/android/calendar/event/EditEventHelper.java",
+        "app/src/main/java/com/android/calendar/Event.java",
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "a976e629b8bb",
+      "date": "2025-06-30",
+      "seed": "app/src/main/res/layout/timezonepickerview.xml",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZoneInfo.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZonePickerUtils.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZonePickerView.java",
+        "app/src/main/res/drawable/ic_clear_search_holo_light.xml",
+        "app/src/main/res/drawable/ic_search_holo_light.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZonePickerView.java",
+        "app/src/main/res/layout/empty_time_zone_item.xml",
+        "app/src/main/res/layout/time_zone_item.xml",
+        "app/src/main/res/layout/time_zone_filter_item.xml",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZonePickerDialog.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZoneFilterTypeAdapter.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZoneResultAdapter.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZoneInfo.java",
+        "app/src/main/java/com/android/calendar/timezonepicker/TimeZoneData.java",
+        "app/src/main/res/values/styles.xml"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "9839f51e8e71",
+      "date": "2025-06-30",
+      "seed": "app/src/main/java/com/android/calendar/settings/SettingsActivity.kt",
+      "ground_truth": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/android/calendar/AboutActivity.kt",
+        "app/src/main/java/com/android/calendar/AllInOneActivity.java",
+        "app/src/main/java/com/android/calendar/EventInfoActivity.java",
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java",
+        "app/src/main/java/com/android/calendar/SearchActivity.java",
+        "app/src/main/java/com/android/calendar/event/EditEventActivity.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/AllInOneActivity.java",
+        "app/src/main/java/com/android/calendar/settings/MainListPreferences.kt",
+        "app/src/main/java/com/android/calendar/event/CreateEventDialogFragment.java",
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/java/com/android/calendar/CalendarController.java",
+        "app/src/main/java/com/android/calendar/AboutActivity.kt",
+        "app/src/main/java/com/android/calendar/DynamicTheme.java",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/android/calendar/event/EditEventActivity.java",
+        "app/src/main/java/com/android/calendar/SearchActivity.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "1cfdee9afa09",
+      "date": "2025-07-25",
+      "seed": "app/src/main/java/com/android/calendar/chips/ChipsUtil.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/chips/RecipientEditTextView.java",
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/java/com/android/calendar/widget/CalendarAppWidgetProvider.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/chips/BaseRecipientAdapter.java",
+        "app/src/main/java/com/android/calendar/chips/RecipientAlternatesAdapter.java",
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/java/com/android/calendar/chips/RecipientEditTextView.java",
+        "app/src/main/java/com/android/calendar/chips/PhotoManager.java",
+        "app/src/main/java/com/android/calendar/chips/AccountSpecifier.java",
+        "app/src/main/java/com/android/calendar/chips/RecipientEntry.java",
+        "app/src/main/java/com/android/calendar/chips/DropdownChipLayouter.java",
+        "app/src/main/java/com/android/calendar/chips/DefaultPhotoManager.java",
+        "app/src/main/java/com/android/calendar/chips/SingleRecipientArrayAdapter.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "7878e3c62d70",
+      "date": "2025-07-28",
+      "seed": "app/src/main/res/values/colors.xml",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/chips/CircularImageView.java",
+        "app/src/main/java/com/android/calendar/chips/DropdownChipLayouter.java",
+        "app/src/main/res/values/styles.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values/themes.xml",
+        "app/src/main/res/values/styles-color.xml",
+        "app/src/main/java/com/android/calendar/DynamicTheme.java",
+        "app/src/main/res/values/styles.xml",
+        "app/src/main/res/layout-sw600dp/full_month_by_week.xml",
+        "app/src/main/res/layout/agenda_day.xml",
+        "app/src/main/res/layout-sw600dp/agenda_day.xml",
+        "app/src/main/res/layout/full_month_by_week.xml",
+        "app/src/main/res/layout/event_info_dialog.xml",
+        "app/src/main/res/layout-sw600dp/agenda_item.xml"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "73bf33a7f2e7",
+      "date": "2025-08-29",
+      "seed": "app/src/main/java/com/android/calendar/month/SimpleWeekView.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/DayView.java",
+        "app/src/main/java/com/android/calendar/month/MonthWeekEventsView.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/month/MonthWeekEventsView.java",
+        "app/src/main/java/com/android/calendar/month/SimpleDayPickerFragment.java",
+        "app/src/main/java/com/android/calendar/month/MonthByWeekFragment.java",
+        "app/src/main/java/com/android/calendar/month/SimpleWeeksAdapter.java",
+        "app/src/main/java/com/android/calendar/month/MonthByWeekAdapter.java",
+        "app/src/main/java/com/android/calendar/month/MonthListView.java",
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/calendarcommon2/Time.java",
+        "app/src/main/java/com/android/calendar/DayView.java",
+        "app/src/main/java/com/android/calendar/agenda/AgendaAdapter.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "e1ddcf570ffe",
+      "date": "2026-04-20",
+      "seed": "app/src/main/java/com/android/calendar/DayView.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/EventGeometry.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/AllInOneActivity.java",
+        "app/src/main/java/com/android/calendar/CalendarController.java",
+        "app/src/main/java/com/android/calendar/DeleteEventHelper.java",
+        "app/src/main/java/com/android/calendar/month/MonthWeekEventsView.java",
+        "app/src/main/java/com/android/calendar/EventGeometry.java",
+        "app/src/main/java/com/android/calendar/DayFragment.java",
+        "app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt",
+        "app/src/main/java/com/android/calendar/Event.java",
+        "app/src/main/java/com/android/calendar/month/MonthByWeekFragment.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "441b03de65e1",
+      "date": "2026-10-14",
+      "seed": "app/src/main/java/com/android/calendar/AllInOneActivity.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/calendarcommon2/Time.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/EventInfoActivity.java",
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java",
+        "app/src/main/java/com/android/calendar/AboutActivity.kt",
+        "app/src/main/java/com/android/calendar/settings/SettingsActivity.kt",
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/SearchActivity.java",
+        "app/src/main/java/com/android/calendar/widget/CalendarAppWidgetProvider.java",
+        "app/src/main/java/com/android/calendar/CalendarToolbarHandler.java",
+        "app/src/main/java/com/android/calendar/CalendarController.java",
+        "app/src/main/java/com/android/calendar/agenda/AgendaFragment.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "3423c1f02253",
+      "date": "2026-11-06",
+      "seed": "app/src/main/java/com/android/calendar/event/EditEventHelper.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/CalendarEventModel.java",
+        "app/src/main/java/com/android/calendar/event/EditEventFragment.java",
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/java/com/android/calendar/icalendar/Organizer.java",
+        "app/src/main/java/com/android/calendar/icalendar/VEvent.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/java/com/android/calendar/event/EditEventFragment.java",
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java",
+        "app/src/main/java/com/android/calendar/CalendarEventModel.java",
+        "app/src/main/java/com/android/calendar/DeleteEventHelper.java",
+        "app/src/main/java/com/android/calendar/event/CreateEventDialogFragment.java",
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/calendarcommon2/RecurrenceProcessor.java",
+        "app/src/main/java/com/android/calendar/event/AttendeesView.java",
+        "app/src/main/java/com/android/calendar/calendarcommon2/RecurrenceSet.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "6dd1ef1fb3ae",
+      "date": "2026-12-03",
+      "seed": "app/src/main/java/com/android/calendar/event/EditEventHelper.java",
+      "ground_truth": [
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/java/com/android/calendar/event/EditEventFragment.java",
+        "app/src/main/java/com/android/calendar/CalendarEventModel.java",
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java",
+        "app/src/main/java/com/android/calendar/DeleteEventHelper.java",
+        "app/src/main/java/com/android/calendar/event/CreateEventDialogFragment.java",
+        "app/src/main/java/com/android/calendar/Utils.java",
+        "app/src/main/java/com/android/calendar/event/AttendeesView.java",
+        "app/src/main/java/com/android/calendar/calendarcommon2/RecurrenceProcessor.java",
+        "app/src/main/java/com/android/calendar/calendarcommon2/RecurrenceSet.java"
+      ]
+    },
+    {
+      "repo": "Etar-Group/Etar-Calendar",
+      "commit": "c6dab08ab217",
+      "date": "2026-12-23",
+      "seed": "app/src/main/java/com/android/calendar/event/EventViewUtils.java",
+      "ground_truth": [
+        "app/src/main/res/layout/dialog_add_reminder.xml",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/dialog_reminder_picker.xml",
+        "app/src/main/res/layout/dialog_add_reminder.xml",
+        "app/src/main/java/com/android/calendar/event/EditEventView.java",
+        "app/src/main/res/layout/edit_reminder_item.xml",
+        "app/src/main/java/com/android/calendar/EventInfoFragment.java",
+        "app/src/main/res/layout/simple_spinner_item.xml",
+        "app/src/main/java/com/android/calendar/CalendarEventModel.java",
+        "app/src/main/java/com/android/calendar/settings/GeneralPreferences.kt",
+        "app/src/main/res/values/arrays.xml",
+        "app/src/main/res/layout/edit_event_all.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "fabb07bb28b9",
+      "date": "2019-08-04",
+      "seed": "app/src/main/java/org/schabi/newpipe/database/Migrations.java",
+      "ground_truth": [
+        "app/src/main/java/org/schabi/newpipe/settings/ContentSettingsFragment.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/database/AppDatabase.java",
+        "app/src/main/java/org/schabi/newpipe/NewPipeDatabase.java",
+        "app/src/main/java/org/schabi/newpipe/database/history/model/StreamHistoryEntity.java",
+        "app/src/main/java/org/schabi/newpipe/database/playlist/model/PlaylistStreamEntity.java",
+        "app/src/main/java/org/schabi/newpipe/database/playlist/model/PlaylistRemoteEntity.java",
+        "app/src/main/java/org/schabi/newpipe/database/playlist/model/PlaylistEntity.java",
+        "app/src/main/java/org/schabi/newpipe/database/stream/model/StreamEntity.java",
+        "app/src/main/java/org/schabi/newpipe/database/history/dao/StreamHistoryDAO.java",
+        "app/src/main/java/org/schabi/newpipe/database/stream/model/StreamStateEntity.java",
+        "app/src/main/java/org/schabi/newpipe/database/history/model/SearchHistoryEntry.java"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "5aced46345c4",
+      "date": "2019-08-07",
+      "seed": "app/src/main/java/org/schabi/newpipe/fragments/detail/VideoDetailFragment.java",
+      "ground_truth": [
+        "app/src/main/java/org/schabi/newpipe/util/ExtractorHelper.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/util/NavigationHelper.java",
+        "app/src/main/java/org/schabi/newpipe/MainActivity.java",
+        "app/src/main/java/org/schabi/newpipe/util/ExtractorHelper.java",
+        "app/src/main/java/org/schabi/newpipe/player/MainVideoPlayer.java",
+        "app/src/main/java/org/schabi/newpipe/player/PopupVideoPlayer.java",
+        "app/src/main/res/layout/fragment_video_detail.xml",
+        "app/src/main/java/org/schabi/newpipe/download/DownloadDialog.java",
+        "app/src/main/java/org/schabi/newpipe/fragments/list/videos/RelatedVideosFragment.java",
+        "app/src/main/java/org/schabi/newpipe/report/ErrorActivity.java",
+        "app/src/main/java/org/schabi/newpipe/fragments/list/comments/CommentsFragment.java"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "0bc769b9714d",
+      "date": "2020-02-22",
+      "seed": "app/src/main/java/org/schabi/newpipe/player/ServicePlayerActivity.java",
+      "ground_truth": [
+        "app/src/main/java/org/schabi/newpipe/player/BackgroundPlayerActivity.java",
+        "app/src/main/java/org/schabi/newpipe/player/PopupVideoPlayerActivity.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/player/MainVideoPlayer.java",
+        "app/src/main/java/org/schabi/newpipe/player/BasePlayer.java",
+        "app/src/main/java/org/schabi/newpipe/util/NavigationHelper.java",
+        "app/src/main/java/org/schabi/newpipe/player/helper/PlaybackParameterDialog.java",
+        "app/src/main/java/org/schabi/newpipe/player/helper/PlayerHelper.java",
+        "app/src/main/res/layout/activity_player_queue_control.xml",
+        "app/src/main/java/org/schabi/newpipe/player/BackgroundPlayerActivity.java",
+        "app/src/main/java/org/schabi/newpipe/player/PopupVideoPlayerActivity.java",
+        "app/src/main/java/org/schabi/newpipe/local/dialog/PlaylistAppendDialog.java",
+        "app/src/main/java/org/schabi/newpipe/player/playqueue/PlayQueueItemTouchCallback.java"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "fc342bd45852",
+      "date": "2020-12-23",
+      "seed": "app/src/main/res/layout/playlist_control.xml",
+      "ground_truth": [
+        "app/src/main/res/values/dimens.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/statistic_playlist_control.xml",
+        "app/src/main/res/layout/channel_header.xml",
+        "app/src/main/res/layout/playlist_header.xml",
+        "app/src/main/res/layout/local_playlist_header.xml",
+        "app/src/main/res/values/dimens.xml",
+        "app/src/main/java/org/schabi/newpipe/fragments/list/channel/ChannelFragment.java",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/java/org/schabi/newpipe/local/history/StatisticsPlaylistFragment.java",
+        "app/src/main/res/layout/fragment_channel.xml",
+        "app/src/main/res/layout/fragment_playlist.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "a4bd82be8a3e",
+      "date": "2025-07-22",
+      "seed": "app/src/main/java/org/schabi/newpipe/fragments/list/search/SearchFragment.java",
+      "ground_truth": [
+        "app/src/main/java/org/schabi/newpipe/fragments/list/BaseListInfoFragment.java",
+        "app/src/main/java/org/schabi/newpipe/player/playqueue/AbstractInfoPlayQueue.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/util/ExtractorHelper.java",
+        "app/src/main/res/layout/fragment_search.xml",
+        "app/src/main/java/org/schabi/newpipe/util/NavigationHelper.java",
+        "app/src/main/java/org/schabi/newpipe/fragments/list/search/SuggestionListAdapter.java",
+        "app/src/main/java/org/schabi/newpipe/fragments/detail/VideoDetailFragment.java",
+        "app/src/main/java/org/schabi/newpipe/player/helper/PlaybackParameterDialog.java",
+        "app/src/main/java/org/schabi/newpipe/local/history/HistoryRecordManager.java",
+        "app/src/main/java/org/schabi/newpipe/util/ServiceHelper.java",
+        "app/src/main/java/org/schabi/newpipe/settings/NewPipeSettings.java",
+        "app/src/main/java/org/schabi/newpipe/local/playlist/LocalPlaylistFragment.java"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "acaaec2cdef3",
+      "date": "2025-12-20",
+      "seed": "app/src/main/java/org/schabi/newpipe/RouterActivity.java",
+      "ground_truth": [
+        "app/src/main/res/values/settings_keys.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/fragments/detail/VideoDetailFragment.java",
+        "app/src/main/java/org/schabi/newpipe/MainActivity.java",
+        "app/src/main/java/org/schabi/newpipe/util/NavigationHelper.java",
+        "app/src/main/java/org/schabi/newpipe/download/DownloadDialog.java",
+        "app/src/main/java/org/schabi/newpipe/util/ThemeHelper.java",
+        "app/src/main/java/org/schabi/newpipe/util/ExtractorHelper.java",
+        "app/src/main/java/org/schabi/newpipe/util/external_communication/ShareUtils.java",
+        "app/src/main/java/org/schabi/newpipe/error/ReCaptchaActivity.java",
+        "app/src/main/java/org/schabi/newpipe/player/helper/PlayerHelper.java",
+        "app/src/main/java/org/schabi/newpipe/player/playqueue/PlayQueue.java"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "c2f526d5b313",
+      "date": "2025-12-27",
+      "seed": "app/src/main/java/org/schabi/newpipe/util/Localization.java",
+      "ground_truth": [
+        "app/src/main/java/org/schabi/newpipe/player/helper/PlayerHelper.java",
+        "app/src/main/java/org/schabi/newpipe/util/ThemeHelper.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/settings/ContentSettingsFragment.java",
+        "app/src/main/java/org/schabi/newpipe/MainActivity.java",
+        "app/src/main/java/org/schabi/newpipe/fragments/detail/VideoDetailFragment.java",
+        "app/src/main/java/org/schabi/newpipe/download/DownloadDialog.java",
+        "app/src/main/java/org/schabi/newpipe/util/ListHelper.java",
+        "app/src/main/java/org/schabi/newpipe/util/ExtractorHelper.java",
+        "app/src/main/java/org/schabi/newpipe/App.java",
+        "app/src/main/java/us/shandian/giga/ui/adapter/MissionAdapter.java",
+        "app/src/main/java/org/schabi/newpipe/player/helper/PlayerHelper.java",
+        "app/src/main/java/org/schabi/newpipe/local/playlist/LocalPlaylistFragment.java"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "c9339a5a0323",
+      "date": "2025-12-29",
+      "seed": "app/src/main/res/values-pa/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-fr/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar-rLY/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-hi/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-he/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-fa/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "0a65c862a365",
+      "date": "2025-12-30",
+      "seed": "app/src/main/res/values-pa/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-br/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar-rLY/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-hi/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-he/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-bg/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "df92431ee3b1",
+      "date": "2026-01-09",
+      "seed": "app/src/main/res/values-pa/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-az/strings.xml",
+        "app/src/main/res/values-be/strings.xml",
+        "app/src/main/res/values-bn-rIN/strings.xml",
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-hi/strings.xml",
+        "app/src/main/res/values-hu/strings.xml",
+        "app/src/main/res/values-lmo/strings.xml",
+        "app/src/main/res/values-sk/strings.xml",
+        "app/src/main/res/values-ti/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar-rLY/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-hi/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-he/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-bg/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "d7dffb7a900f",
+      "date": "2026-01-27",
+      "seed": "app/src/main/java/org/schabi/newpipe/local/LocalItemListAdapter.java",
+      "ground_truth": [
+        "app/src/main/java/org/schabi/newpipe/local/BaseLocalListFragment.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/info_list/InfoListAdapter.java",
+        "app/src/main/java/org/schabi/newpipe/local/BaseLocalListFragment.java",
+        "app/src/main/java/org/schabi/newpipe/local/dialog/PlaylistAppendDialog.java",
+        "app/src/main/java/org/schabi/newpipe/local/holder/LocalStatisticStreamItemHolder.java",
+        "app/src/main/java/org/schabi/newpipe/local/holder/LocalItemHolder.java",
+        "app/src/main/java/org/schabi/newpipe/local/holder/RemotePlaylistItemHolder.java",
+        "app/src/main/java/org/schabi/newpipe/local/holder/LocalPlaylistStreamItemHolder.java",
+        "app/src/main/java/org/schabi/newpipe/util/Localization.java",
+        "app/src/main/java/org/schabi/newpipe/local/history/HistoryRecordManager.java",
+        "app/src/main/java/org/schabi/newpipe/local/holder/LocalPlaylistItemHolder.java"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "ee52b0854668",
+      "date": "2026-01-28",
+      "seed": "app/src/main/res/values-eu/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-fr/strings.xml",
+        "app/src/main/res/values-lmo/strings.xml",
+        "app/src/main/res/values-lv/strings.xml",
+        "app/src/main/res/values-th/strings.xml",
+        "app/src/main/res/values-vi/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar-rLY/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-he/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "6c69a5409b93",
+      "date": "2026-02-12",
+      "seed": "app/src/main/res/values-is/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-eu/strings.xml",
+        "app/src/main/res/values-pt-rBR/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar-rLY/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-pa/strings.xml",
+        "app/src/main/res/values-he/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-hi/strings.xml",
+        "app/src/main/res/values-ru/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "feb442492b7f",
+      "date": "2026-02-19",
+      "seed": "app/src/main/res/values-pt-rBR/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-hr/strings.xml",
+        "app/src/main/res/values-lv/strings.xml",
+        "app/src/main/res/values-mr/strings.xml",
+        "app/src/main/res/values-nl/strings.xml",
+        "app/src/main/res/values-pt-rPT/strings.xml",
+        "app/src/main/res/values-pt/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-so/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-pt/strings.xml",
+        "app/src/main/res/values-pt-rPT/strings.xml",
+        "app/src/main/res/values-ar-rLY/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-he/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-ja/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "9a292e33f99c",
+      "date": "2026-02-22",
+      "seed": "app/src/main/res/values-ka/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-lv/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar-rLY/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-sr/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-be/strings.xml",
+        "app/src/main/res/values-he/strings.xml",
+        "app/src/main/res/values-uk/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "6dddcf3805eb",
+      "date": "2026-02-28",
+      "seed": "app/src/main/res/values-el/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-et/strings.xml",
+        "app/src/main/res/values-fr/strings.xml",
+        "app/src/main/res/values-pl/strings.xml",
+        "app/src/main/res/values-pt-rBR/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar-rLY/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-he/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-hi/strings.xml",
+        "app/src/main/res/values-bg/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "dda219a9e902",
+      "date": "2026-03-06",
+      "seed": "app/src/main/res/values-lv/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-az/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-hu/strings.xml",
+        "app/src/main/res/values-hy/strings.xml",
+        "app/src/main/res/values-it/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-pt-rPT/strings.xml",
+        "app/src/main/res/values-pt/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-sk/strings.xml",
+        "app/src/main/res/values-tr/strings.xml",
+        "app/src/main/res/values-uk/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-he/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-sr/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-vi/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "df6ec4462cf2",
+      "date": "2026-04-10",
+      "seed": "app/src/main/res/values-lv/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-in/strings.xml",
+        "app/src/main/res/values-nl/strings.xml",
+        "app/src/main/res/values-pt-rPT/strings.xml",
+        "app/src/main/res/values-pt/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-sv/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar-rLY/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-he/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-bg/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "1ce2e627d61f",
+      "date": "2026-11-09",
+      "seed": "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavModule.kt",
+      "ground_truth": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/Destination.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/SettingsHomeScreen.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/Destination.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/SettingsHomeScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavDisplay.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/PlayerSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/License.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/AppearanceSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/about/AboutScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/DownloadSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/VideoAudioSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/HistorySettingsScreen.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "b41387dcb524",
+      "date": "2026-11-09",
+      "seed": "shared/src/commonMain/kotlin/net/newpipe/app/platform/ContentActions.kt",
+      "ground_truth": [
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/ContentHost.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/ContentHost.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/StringSetStore.kt",
+        "shared/src/jvmMain/kotlin/net/newpipe/app/platform/JVMStringSetStore.kt",
+        "shared/src/iosMain/kotlin/net/newpipe/app/platform/IOSStringSetStore.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidStringSetStore.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/JsonStringSetStore.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/model/ChannelTab.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/preferences/ContentPreferences.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/ResourceHandler.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/PlayerSettingsSections.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "29ef93fb8b9d",
+      "date": "2026-11-10",
+      "seed": "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavModule.kt",
+      "ground_truth": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/Destination.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/SettingsHomeScreen.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/Destination.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/SettingsHomeScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavDisplay.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/PlayerSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/License.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/AppearanceSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/NotificationSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/about/AboutScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/DownloadSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/VideoAudioSettingsScreen.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "ad8ba50e6ec2",
+      "date": "2026-11-10",
+      "seed": "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavModule.kt",
+      "ground_truth": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/Destination.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/SettingsHomeScreen.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/Destination.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/SettingsHomeScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavDisplay.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/PlayerSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/License.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/AppearanceSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/about/AboutScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/DownloadSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/VideoAudioSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/HistorySettingsScreen.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "5090beaefaf0",
+      "date": "2026-11-12",
+      "seed": "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidBackupRestoreActions.kt",
+      "ground_truth": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/DataExportResult.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/DataImportResult.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/BackupRestoreActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/model/BackupRestoreMessage.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/BackupRestoreActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/BackupRestoreHost.kt",
+        "app/src/main/java/org/schabi/newpipe/settings/ComposeBackupRestoreHost.kt",
+        "shared/src/jvmMain/kotlin/net/newpipe/app/platform/JVMBackupRestoreActions.kt",
+        "shared/src/iosMain/kotlin/net/newpipe/app/platform/IOSBackupRestoreActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/BackupFile.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/License.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/SettingsFormat.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidDownloadStorageActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidUpdateActions.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "65963a2f0d1e",
+      "date": "2026-11-12",
+      "seed": "app/src/main/java/org/schabi/newpipe/settings/ComposeBackupRestoreHost.kt",
+      "ground_truth": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/Destination.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavModule.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/SettingsHomeScreen.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/BackupRestoreHost.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidBackupRestoreActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/BackupRestoreActions.kt",
+        "app/src/main/java/org/schabi/newpipe/local/subscription/workers/SubscriptionExportWorker.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/DataImportResult.kt",
+        "app/src/main/java/org/schabi/newpipe/local/subscription/workers/SubscriptionImportWorker.kt",
+        "app/src/main/java/org/schabi/newpipe/settings/export/ImportExportManager.kt",
+        "app/src/main/java/org/schabi/newpipe/settings/NewPipeSettings.java",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/DataExportResult.kt",
+        "shared/src/jvmMain/kotlin/net/newpipe/app/platform/JVMBackupRestoreActions.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "978ee27d3b59",
+      "date": "2026-11-12",
+      "seed": "shared/src/commonMain/composeResources/values/strings.xml",
+      "ground_truth": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/DownloadSettingsScreen.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-en-rGB/strings.xml",
+        "shared/src/commonMain/composeResources/values-uk/strings.xml",
+        "shared/src/commonMain/composeResources/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-sr/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-hi/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "853917509100",
+      "date": "2026-11-18",
+      "seed": "app/src/main/java/org/schabi/newpipe/NewPipeDatabase.kt",
+      "ground_truth": [
+        "app/src/main/java/org/schabi/newpipe/settings/BackupRestoreSettingsFragment.java",
+        "app/src/main/java/org/schabi/newpipe/settings/ComposeBackupRestoreHost.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/local/subscription/SubscriptionManager.kt",
+        "app/src/main/java/org/schabi/newpipe/local/feed/FeedFragment.kt",
+        "app/src/main/java/org/schabi/newpipe/database/Migrations.kt",
+        "app/src/main/java/org/schabi/newpipe/database/AppDatabase.kt",
+        "app/src/main/java/org/schabi/newpipe/player/mediabrowser/MediaBrowserImpl.kt",
+        "app/src/main/java/org/schabi/newpipe/player/mediabrowser/MediaBrowserPlaybackPreparer.kt",
+        "app/src/main/java/org/schabi/newpipe/local/feed/FeedDatabaseManager.kt",
+        "app/src/androidTest/java/org/schabi/newpipe/testUtil/TestDatabase.kt",
+        "app/src/androidTest/java/org/schabi/newpipe/database/DatabaseMigrationTest.kt",
+        "app/src/main/java/org/schabi/newpipe/local/history/HistoryRecordManager.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "3f29c3ffc3f3",
+      "date": "2026-11-23",
+      "seed": "app/src/main/java/org/schabi/newpipe/settings/ComposeNotificationHost.kt",
+      "ground_truth": [
+        "shared/src/commonMain/composeResources/values/strings.xml",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/ChannelNotificationSettingsScreen.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/NotificationHost.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidNotificationActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/NotificationActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/ChannelNotification.kt",
+        "app/src/main/java/org/schabi/newpipe/local/feed/notifications/NotificationWorker.kt",
+        "app/src/main/java/org/schabi/newpipe/local/subscription/SubscriptionManager.kt",
+        "app/src/main/java/org/schabi/newpipe/local/feed/notifications/ScheduleOptions.kt",
+        "app/src/main/java/org/schabi/newpipe/local/feed/notifications/NotificationHelper.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/License.kt",
+        "app/src/main/java/org/schabi/newpipe/database/subscription/NotificationMode.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "ca36f36ccc16",
+      "date": "2026-11-23",
+      "seed": "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/NotificationSettingsScreen.kt",
+      "ground_truth": [
+        "shared/src/commonMain/composeResources/values/strings.xml",
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/Destination.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavModule.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/NotificationSettingsViewModel.kt",
+        "shared/src/commonTest/kotlin/net/newpipe/app/screen/settings/NotificationSettingsScreenTest.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavModule.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/Destination.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/NotificationSettingsViewModel.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/SettingsHomeScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/NotificationActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/preferences/NotificationPreferences.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/composable/ListPreference.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/PlayerNotificationSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/preview/ThemePreviewProvider.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/ChannelNotificationCount.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "2b739d57300b",
+      "date": "2026-11-23",
+      "seed": "app/src/main/java/org/schabi/newpipe/settings/ComposeNotificationHost.kt",
+      "ground_truth": [
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidNotificationActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/NotificationHost.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/NotificationActions.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/NotificationHost.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidNotificationActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/NotificationActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/ChannelNotificationCount.kt",
+        "app/src/main/java/org/schabi/newpipe/local/feed/notifications/NotificationWorker.kt",
+        "app/src/main/java/org/schabi/newpipe/local/feed/notifications/ScheduleOptions.kt",
+        "app/src/main/java/org/schabi/newpipe/local/subscription/SubscriptionManager.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/License.kt",
+        "app/src/main/java/org/schabi/newpipe/local/feed/notifications/NotificationHelper.kt",
+        "app/src/main/java/org/schabi/newpipe/database/subscription/NotificationMode.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "61c004ef6eb4",
+      "date": "2026-11-30",
+      "seed": "app/src/main/java/org/schabi/newpipe/player/helper/PlayerHelper.java",
+      "ground_truth": [
+        "app/src/main/java/org/schabi/newpipe/fragments/detail/VideoDetailFragment.java",
+        "app/src/main/java/org/schabi/newpipe/player/ui/MainPlayerUi.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/fragments/detail/VideoDetailFragment.java",
+        "app/src/main/java/org/schabi/newpipe/player/Player.java",
+        "app/src/main/java/org/schabi/newpipe/util/NavigationHelper.java",
+        "app/src/main/java/org/schabi/newpipe/player/PlayQueueActivity.java",
+        "app/src/main/java/org/schabi/newpipe/util/Localization.java",
+        "app/src/main/java/org/schabi/newpipe/settings/ContentSettingsFragment.java",
+        "app/src/main/java/org/schabi/newpipe/RouterActivity.java",
+        "app/src/main/java/org/schabi/newpipe/player/helper/PlaybackParameterDialog.java",
+        "app/src/main/java/org/schabi/newpipe/player/ui/MainPlayerUi.java",
+        "app/src/main/java/org/schabi/newpipe/util/ListHelper.java"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "439e0c7e0272",
+      "date": "2026-11-30",
+      "seed": "app/src/main/java/org/schabi/newpipe/player/ui/MainPlayerUi.java",
+      "ground_truth": [
+        "app/src/main/java/org/schabi/newpipe/fragments/detail/VideoDetailFragment.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/player/ui/VideoPlayerUi.java",
+        "app/src/main/java/org/schabi/newpipe/fragments/detail/VideoDetailFragment.java",
+        "app/src/main/java/org/schabi/newpipe/player/Player.java",
+        "app/src/main/java/org/schabi/newpipe/MainActivity.java",
+        "app/src/main/java/org/schabi/newpipe/player/helper/PlayerHelper.java",
+        "app/src/main/java/org/schabi/newpipe/util/NavigationHelper.java",
+        "app/src/main/java/org/schabi/newpipe/player/ui/PopupPlayerUi.java",
+        "app/src/main/java/org/schabi/newpipe/QueueItemMenuUtil.java",
+        "app/src/main/java/org/schabi/newpipe/player/playqueue/PlayQueue.java",
+        "app/src/main/java/org/schabi/newpipe/player/gesture/MainPlayerGestureListener.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "c0afd1b6870c",
+      "date": "2026-12-01",
+      "seed": "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/PeertubeInstanceSettingsScreen.kt",
+      "ground_truth": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/preferences/PeertubePreferences.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/model/PeertubeInstanceMessage.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/PeertubeInstanceViewModel.kt",
+        "shared/src/commonTest/kotlin/net/newpipe/app/preferences/PeertubePreferencesTest.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/PeertubeInstanceViewModel.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/preferences/PeertubePreferences.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/model/PeertubeInstanceMessage.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavModule.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/model/PeertubeInstance.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/ContentSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/composable/ReorderableList.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidContentActions.kt",
+        "app/src/main/java/org/schabi/newpipe/settings/ComposeContentHost.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/preview/ThemePreviewProvider.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "56187510264e",
+      "date": "2026-12-01",
+      "seed": "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidDebugActions.kt",
+      "ground_truth": [
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidBackupRestoreActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidContentActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidDownloadStorageActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidHistoryActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidNotificationActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidUpdateActions.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/DebugActions.kt",
+        "app/src/main/java/org/schabi/newpipe/settings/ComposeDebugActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidHistoryActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidDownloadStorageActions.kt",
+        "shared/src/jvmMain/kotlin/net/newpipe/app/platform/JVMDebugActions.kt",
+        "shared/src/iosMain/kotlin/net/newpipe/app/platform/IOSDebugActions.kt",
+        "shared/src/iosMain/kotlin/net/newpipe/app/platform/IOSAppearanceActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/DebugSettingsScreen.kt",
+        "shared/src/jvmMain/kotlin/net/newpipe/app/platform/JVMHistoryActions.kt",
+        "shared/src/iosMain/kotlin/net/newpipe/app/platform/IOSHistoryActions.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "8a2c9df77201",
+      "date": "2026-12-01",
+      "seed": "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/VideoAudioSettingsScreen.kt",
+      "ground_truth": [
+        "shared/src/commonTest/kotlin/net/newpipe/app/screen/settings/VideoAudioSettingsScreenTest.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/preferences/VideoAudioPreferences.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/VideoAudioSettingsViewModel.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/composable/ListPreference.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/AppearanceActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/NavModule.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/PlayerSettingsSections.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/navigation/Destination.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/AppearanceSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/DebugSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/DownloadSettingsScreen.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "d7c503642a91",
+      "date": "2026-12-19",
+      "seed": "shared/src/commonMain/composeResources/values-uk/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "shared/src/commonMain/composeResources/values-es/strings.xml",
+        "shared/src/commonMain/composeResources/values-zh-rTW/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "shared/src/commonMain/composeResources/values-zh-rCN/strings.xml",
+        "shared/src/commonMain/composeResources/values-ko/strings.xml",
+        "shared/src/commonMain/composeResources/values-be/strings.xml",
+        "shared/src/commonMain/composeResources/values-ar/strings.xml",
+        "shared/src/commonMain/composeResources/values-mk/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "shared/src/commonMain/composeResources/values-th/strings.xml",
+        "shared/src/commonMain/composeResources/values-ja/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "9cc925afef5f",
+      "date": "2026-12-21",
+      "seed": "shared/src/commonMain/composeResources/values-sv/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-sv/strings.xml",
+        "app/src/main/res/values-zh-rHK/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "shared/src/commonMain/composeResources/values-in/strings.xml",
+        "shared/src/commonMain/composeResources/values-ja/strings.xml",
+        "shared/src/commonMain/composeResources/values-zh-rHK/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-sv/strings.xml",
+        "shared/src/commonMain/composeResources/values-zh-rTW/strings.xml",
+        "shared/src/commonMain/composeResources/values-th/strings.xml",
+        "shared/src/commonMain/composeResources/values-bg/strings.xml",
+        "shared/src/commonMain/composeResources/values-be/strings.xml",
+        "shared/src/commonMain/composeResources/values-fa/strings.xml",
+        "shared/src/commonMain/composeResources/values-ko/strings.xml",
+        "shared/src/commonMain/composeResources/values-zh-rCN/strings.xml",
+        "shared/src/commonMain/composeResources/values-uk/strings.xml",
+        "shared/src/commonMain/composeResources/values-hi/strings.xml"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "b918ea48bbf4",
+      "date": "2026-12-30",
+      "seed": "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/VideoAudioSettingsViewModel.kt",
+      "ground_truth": [
+        "shared/src/androidMain/kotlin/net/newpipe/app/platform/AndroidAppearanceActions.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/viewmodel/settings/PlayerSettingsViewModel.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/platform/DebugActions.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/preferences/VideoAudioPreferences.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/DebugSettingsViewModel.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/SettingsViewModel.kt"
+      ],
+      "hybrid_top_10": [
+        "shared/src/commonMain/kotlin/net/newpipe/app/preferences/VideoAudioPreferences.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/VideoAudioSettingsScreen.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/viewmodel/settings/PlayerSettingsViewModel.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/DebugSettingsViewModel.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/DownloadSettingsViewModel.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/AppearanceSettingsViewModel.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/viewmodel/settings/HistorySettingsViewModel.kt",
+        "shared/src/androidMain/kotlin/net/newpipe/app/screen/ExoPlayerSettingsSections.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/screen/settings/DownloadSettingsScreen.kt",
+        "shared/src/commonMain/kotlin/net/newpipe/app/preferences/DebugPreferences.kt"
+      ]
+    },
+    {
+      "repo": "TeamNewPipe/NewPipe",
+      "commit": "ca8d0f4a30da",
+      "date": "2026-12-30",
+      "seed": "app/src/main/java/org/schabi/newpipe/local/feed/FeedFragment.kt",
+      "ground_truth": [
+        "app/src/main/java/org/schabi/newpipe/RouterActivity.java",
+        "app/src/main/java/org/schabi/newpipe/local/BaseLocalListFragment.java",
+        "app/src/main/java/org/schabi/newpipe/local/LocalItemListAdapter.java",
+        "app/src/main/java/org/schabi/newpipe/local/feed/item/StreamItem.kt",
+        "app/src/main/java/org/schabi/newpipe/local/feed/service/FeedResultsHolder.kt",
+        "app/src/main/java/org/schabi/newpipe/player/mediabrowser/PackageValidator.kt",
+        "app/src/main/java/org/schabi/newpipe/player/seekbarpreview/SeekbarPreviewThumbnailHolder.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/org/schabi/newpipe/local/feed/service/FeedLoadService.kt",
+        "app/src/main/java/org/schabi/newpipe/local/feed/FeedViewModel.kt",
+        "app/src/main/java/org/schabi/newpipe/util/NavigationHelper.java",
+        "app/src/main/java/org/schabi/newpipe/local/feed/item/StreamItem.kt",
+        "app/src/main/res/layout/fragment_feed.xml",
+        "app/src/main/java/org/schabi/newpipe/util/ThemeHelper.java",
+        "app/src/main/java/org/schabi/newpipe/local/playlist/LocalPlaylistFragment.java",
+        "app/src/main/java/org/schabi/newpipe/local/feed/FeedState.kt",
+        "app/src/main/java/org/schabi/newpipe/error/ErrorUtil.kt",
+        "app/src/main/java/org/schabi/newpipe/local/subscription/SubscriptionFragment.kt"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "67aeac77dec3",
+      "date": "2022-07-29",
+      "seed": "app/src/main/java/com/example/android/architecture/blueprints/todoapp/util/CollectAsStateWithLifecycle.kt",
+      "ground_truth": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskScreen.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsScreen.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailScreen.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksScreen.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/util/CoroutinesUtils.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/util/ComposeUtils.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsScreen.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/TodoNavGraph.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModelTest.kt",
+        "app/src/sharedTest/java/com/example/android/architecture/blueprints/todoapp/data/source/FakeRepository.kt"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "17da41e50e9f",
+      "date": "2023-02-28",
+      "seed": "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksLocalDataSource.kt",
+      "ground_truth": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/Task.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/DefaultTasksRepository.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/TasksDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/TasksRepository.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/remote/TasksRemoteDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/di/DataModules.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModel.kt",
+        "app/src/sharedTest/java/com/example/android/architecture/blueprints/todoapp/data/source/FakeRepository.kt",
+        "app/src/sharedTest/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksLocalDataSourceTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/FakeFailingTasksRemoteDataSource.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/source/DefaultTasksRepositoryTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/source/FakeDataSource.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailViewModelTest.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/TasksDataSource.kt",
+        "app/src/sharedTest/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksLocalDataSourceTest.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksDao.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/DefaultTasksRepository.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/FakeFailingTasksRemoteDataSource.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/source/FakeDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/TasksRepository.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/Task.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/di/DataModules.kt",
+        "app/src/sharedTest/java/com/example/android/architecture/blueprints/todoapp/data/source/FakeRepository.kt"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "68b789740ce7",
+      "date": "2023-03-09",
+      "seed": "app/src/sharedTest/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksDaoTest.kt",
+      "ground_truth": [
+        "app/src/sharedTest/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskScreenTest.kt",
+        "app/src/sharedTest/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsScreenTest.kt",
+        "app/src/sharedTest/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailScreenTest.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksDao.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/ToDoDatabase.kt",
+        "app/src/sharedTest/java/com/example/android/architecture/blueprints/todoapp/MainCoroutineRule.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/LocalTask.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/source/DefaultTasksRepositoryTest.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/DefaultTasksRepository.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsViewModelTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskViewModelTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModelTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailViewModelTest.kt"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "42d65a668faf",
+      "date": "2023-03-13",
+      "seed": "app/src/androidTest/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksDaoTest.kt",
+      "ground_truth": [
+        "app/src/androidTest/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskScreenTest.kt"
+      ],
+      "hybrid_top_10": [
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/MainCoroutineRule.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksDao.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/FakeTasksDao.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/ToDoDatabase.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/di/DatabaseTestModule.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/Task.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/LocalTask.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/FakeRepository.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/FakeNetworkDataSource.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/di/RepositoryTestModule.kt"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "0c314163466b",
+      "date": "2023-03-14",
+      "seed": "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTasksRepository.kt",
+      "ground_truth": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/ModelMappingExt.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/NetworkDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/TasksNetworkDataSource.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTasksRepositoryTest.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/FakeNetworkDataSource.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/TasksRepository.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTasksRepositoryTest.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/NetworkDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/di/DataModules.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/FakeTasksRepository.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/FakeTasksDao.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/FakeNetworkDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/ModelMappingExt.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/TasksNetworkDataSource.kt"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "27fe2a79f720",
+      "date": "2023-03-16",
+      "seed": "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/ModelMappingExt.kt",
+      "ground_truth": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTasksRepository.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTasksRepositoryTest.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/NetworkTask.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/LocalTask.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/Task.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTasksRepository.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/FakeNetworkDataSource.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTasksRepositoryTest.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/NetworkDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/TasksNetworkDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskViewModel.kt",
+        "app/src/androidTest/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksScreenTest.kt"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "5759ed7cd640",
+      "date": "2023-03-21",
+      "seed": "app/src/main/java/com/example/android/architecture/blueprints/todoapp/TasksActivity.kt",
+      "ground_truth": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/TodoNavigation.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/di/DataModules.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/TodoNavigation.kt",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/TodoNavGraph.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/util/TodoDrawer.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailViewModelTest.kt",
+        "app/src/debug/java/com/example/android/architecture/blueprints/todoapp/HiltTestActivity.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailScreen.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskScreen.kt"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "7313121da0d4",
+      "date": "2023-03-23",
+      "seed": "app/src/main/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksScreen.kt",
+      "ground_truth": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepository.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/Task.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailScreen.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepositoryTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsUtilsTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsViewModelTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModelTest.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/FakeTaskRepository.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailScreen.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksFilterType.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskScreen.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsScreen.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/Task.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModelTest.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailViewModel.kt",
+        "app/src/main/res/values/strings.xml"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "4aff2473f224",
+      "date": "2023-03-27",
+      "seed": "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepository.kt",
+      "ground_truth": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/TaskRepository.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/TaskNetworkDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/di/CoroutinesModule.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/di/DataModules.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsViewModel.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModel.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepositoryTest.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/FakeTaskRepository.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepositoryTest.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/TaskRepository.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/FakeTaskRepository.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TaskDao.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/Task.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/di/DataModules.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/NetworkDataSource.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/FakeTaskDao.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsViewModelTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModelTest.kt"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "04924f6a4461",
+      "date": "2023-03-27",
+      "seed": "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/FakeTaskRepository.kt",
+      "ground_truth": [
+        "app/src/androidTest/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsScreenTest.kt",
+        "app/src/androidTest/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailScreenTest.kt",
+        "app/src/androidTest/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksScreenTest.kt",
+        "app/src/androidTest/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksTest.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepository.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/TaskRepository.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepositoryTest.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/TaskRepository.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModelTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsViewModelTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/addedittask/AddEditTaskViewModelTest.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/taskdetail/TaskDetailViewModelTest.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepository.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/Task.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/di/RepositoryTestModule.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepositoryTest.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/FakeTaskDao.kt"
+      ]
+    },
+    {
+      "repo": "android/architecture-samples",
+      "commit": "d7ba290d1f33",
+      "date": "2023-04-03",
+      "seed": "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/TaskNetworkDataSource.kt",
+      "ground_truth": [
+        "app/src/androidTest/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TaskDaoTest.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepository.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TaskDao.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepositoryTest.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/local/FakeTaskDao.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/di/DataModules.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/NetworkDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/NetworkTask.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepository.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/data/TaskRepository.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/FakeTaskRepository.kt",
+        "app/src/test/java/com/example/android/architecture/blueprints/todoapp/data/DefaultTaskRepositoryTest.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/di/RepositoryTestModule.kt",
+        "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/FakeNetworkDataSource.kt",
+        "app/src/main/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsViewModel.kt"
+      ]
+    }
+  ]
+}

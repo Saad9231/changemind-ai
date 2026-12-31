@@ -233,6 +233,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
       <button data-view="affected"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Affected Files<span class="count" id="nav-affected-count" hidden>0</span></button>
       <button data-view="tests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7.5 15h9"/></svg>Regression Tests<span class="count" id="nav-tests-count" hidden>0</span></button>
       <div class="nav-label">Research</div>
+      <button data-view="evaluation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Evaluation</button>
       <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3.5 2"/></svg>History</button>
       <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</button>
     </nav>
@@ -293,6 +294,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
 
       <!-- TESTS -->
       <section class="view" id="view-tests"><div id="tests-body"></div></section>
+
+      <!-- EVALUATION -->
+      <section class="view" id="view-evaluation">
+        <div class="section-head"><h2 style="font-size:18px">Evaluation</h2></div>
+        <div id="evaluation-body"><div class="skeleton"></div></div>
+      </section>
 
       <!-- HISTORY -->
       <section class="view" id="view-history">
@@ -382,6 +389,7 @@ function showView(view){
   $$("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
   $$(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+view));
   if(view==="history")loadHistory();
+  if(view==="evaluation")loadEvaluation();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 $("#nav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(b)showView(b.dataset.view)});
@@ -872,6 +880,45 @@ async function loadHistory(){
   }catch(err){box.innerHTML=`<div class="notice">${esc(cleanError(err.message))}</div>`}
 }
 $("#history-refresh").addEventListener("click",loadHistory);
+
+/* ---------- evaluation ---------- */
+let evaluationLoaded=false;
+async function loadEvaluation(){
+  if(evaluationLoaded)return;
+  const box=$("#evaluation-body");
+  try{
+    const data=await api("/api/evaluation");
+    evaluationLoaded=true;
+    const labels={keyword:"Keyword",structural:"Structural only",semantic:"Semantic only (TF-IDF)",history:"History only",hybrid:"Hybrid (shipped weights)",hybrid_tuned:"Hybrid (tuned weights)"};
+    const rows=Object.entries(data.aggregate.methods).map(([name,m])=>`
+      <tr><td>${esc(labels[name]||name)}</td><td class="mono">${m.precision_at_5.toFixed(4)}</td>
+      <td class="mono">${m.recall_at_10.toFixed(4)}</td><td class="mono">${m.mrr.toFixed(4)}</td>
+      <td class="mono">${m.f1_at_10.toFixed(4)}</td></tr>`).join("");
+    const repos=data.repositories.map(r=>`
+      <tr><td>${esc(r.name)}</td><td class="mono">${r.cases}</td>
+      <td class="mono">${esc((r.commit_date_range||[]).join(" to "))}</td>
+      <td class="mono">${r.mean_ground_truth}</td></tr>`).join("");
+    const t=data.weight_tuning;
+    box.innerHTML=`
+      <div class="card">
+        <h2>Co-change prediction benchmark</h2>
+        <p class="muted small" style="margin-top:5px">Measured on ${data.aggregate.cases} real commits from public Android repositories: given the largest-churn changed file, how well does each method rank the other files changed in the same commit? Ranking uses only the parent tree and earlier history. Ground truth is a co-change proxy, not perfect impact truth.</p>
+        <div class="table-wrap" style="margin-top:14px"><table style="min-width:560px">
+          <thead><tr><th>Method</th><th>Precision@5</th><th>Recall@10</th><th>MRR</th><th>F1@10</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>Repositories</h2>
+        <div class="table-wrap" style="margin-top:10px"><table style="min-width:560px">
+          <thead><tr><th>Repository</th><th>Cases</th><th>Commit dates</th><th>Mean ground truth</th></tr></thead>
+          <tbody>${repos}</tbody></table></div>
+        <p class="muted small" style="margin-top:12px">Weight tuning on ${t.validation_cases} older validation cases, checked on ${t.test_cases} newer held-out cases: tuned structural ${t.tuned_weights.structural}, semantic ${t.tuned_weights.semantic}, history ${t.tuned_weights.history} — ${t.adopt_tuned_weights?"adopted as defaults":"shipped weights kept"} under the predeclared adoption rule. Full methodology and limitations are in <span class="mono">docs/evaluation.md</span>.</p>
+      </div>`;
+  }catch(err){
+    box.innerHTML=`<div class="card empty"><div class="big">Evaluation results unavailable</div>
+    <p>${esc(cleanError(err.message))}</p></div>`;
+  }
+}
 
 /* ---------- weights / settings ---------- */
 function renderWeights(){

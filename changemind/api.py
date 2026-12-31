@@ -395,6 +395,25 @@ def config() -> dict:
     }
 
 
+@app.get("/api/evaluation")
+def evaluation_results() -> dict:
+    """Published benchmark results (docs/evaluation-results.json)."""
+    path = ROOT / "docs" / "evaluation-results.json"
+    if not path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Evaluation results are not available in this "
+                   "installation.")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        log.warning("evaluation results file could not be read")
+        raise HTTPException(
+            status_code=500,
+            detail="Evaluation results could not be loaded. "
+                   "Please try again.") from None
+
+
 # --------------------------------------------------------------------------
 # Repositories
 # --------------------------------------------------------------------------
