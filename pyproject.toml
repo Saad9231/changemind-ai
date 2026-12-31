@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "changemind"
-version = "1.0.3"
+version = "1.0.4"
 description = "Hybrid semantic and structural change impact analysis for Android Java/Kotlin/XML applications, with real-time public GitHub repository monitoring"
 requires-python = ">=3.10"
 readme = "README.md"

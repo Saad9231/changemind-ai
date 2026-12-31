@@ -1,4 +1,4 @@
-"""ChangeMind v1.0.3 tests: GitHub connector validation, DB, Kotlin,
+"""ChangeMind v1.0.4 tests: GitHub connector validation, DB, Kotlin,
 commit parsing, API, and live-watch logic. Stdlib unittest + FastAPI
 TestClient (skipped cleanly if FastAPI is not installed).
 """
@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 from changemind.config import Settings
 from changemind.db import Database
 from changemind.github_repos import (RepoError, RepoRef, _clear_stale_locks,
+                                     _remove_cache_tree,
                                      clone_args, clone_or_update,
                                      commit_changed_files, current_branch,
                                      parse_github_url, recent_commits)
@@ -244,6 +245,130 @@ class StaleLockRecoveryTest(unittest.TestCase):
                 self.assertEqual(
                     git(dest, "config", "--get", "core.hooksPath"),
                     os.devnull)
+
+
+class LeftoverCacheFolderTest(unittest.TestCase):
+    """Regression: reconnecting failed with "fatal: destination path
+    '.../data/repos/Saad9231__agrismart' already exists and is not an
+    empty directory" when a leftover cache folder (junk without .git,
+    corrupt .git, or read-only .git pack files that Windows refuses to
+    delete) survived cleanup. Connect must clear the leftover folder
+    completely — or clone into a fresh sibling if it cannot — instead
+    of failing, and never touch anything outside the managed cache.
+    """
+
+    def _bare_remote(self, tmp: Path):
+        source = make_android_repo(tmp / "source")
+        remote = tmp / "remote.git"
+        subprocess.run(["git", "clone", "--bare", str(source), str(remote)],
+                       capture_output=True, timeout=60, check=True)
+        settings = Settings(data_dir=tmp / "data")
+        settings.ensure_dirs()
+        ref = parse_github_url("https://github.com/owner/repo")
+        patcher = mock.patch.object(
+            RepoRef, "clone_url", new_callable=mock.PropertyMock,
+            return_value=str(remote))
+        return settings, ref, patcher
+
+    def _assert_cloned(self, dest: Path, settings):
+        login = dest / "app/src/main/java/com/demo/LoginActivity.java"
+        self.assertTrue(login.is_file(), dest)
+        self.assertEqual(current_branch(dest, settings), "main")
+        self.assertEqual(
+            git(dest, "config", "--get", "core.hooksPath"), os.devnull)
+
+    def test_leftover_junk_folder_without_git_is_replaced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            settings, ref, patcher = self._bare_remote(tmp)
+            dest = settings.repos_dir / "owner__repo"
+            dest.mkdir(parents=True)
+            (dest / "junk.txt").write_text("leftover", encoding="utf-8")
+            with patcher:
+                out = clone_or_update(ref, settings)
+            self.assertEqual(out, dest)
+            self.assertFalse((dest / "junk.txt").exists())
+            self._assert_cloned(dest, settings)
+
+    def test_leftover_corrupt_git_folder_is_replaced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            settings, ref, patcher = self._bare_remote(tmp)
+            dest = settings.repos_dir / "owner__repo"
+            (dest / ".git").mkdir(parents=True)
+            (dest / ".git" / "config").write_text(
+                "[core\nnot valid config", encoding="utf-8")
+            (dest / "junk.txt").write_text("leftover", encoding="utf-8")
+            with patcher:
+                out = clone_or_update(ref, settings)
+            self.assertEqual(out, dest)
+            self.assertFalse((dest / "junk.txt").exists())
+            self._assert_cloned(dest, settings)
+
+    def test_leftover_readonly_pack_files_are_removed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            settings, ref, patcher = self._bare_remote(tmp)
+            dest = settings.repos_dir / "owner__repo"
+            pack_dir = dest / ".git" / "objects" / "pack"
+            pack_dir.mkdir(parents=True)
+            pack = pack_dir / "pack-deadbeef.pack"
+            pack.write_text("pack", encoding="utf-8")
+            pack.chmod(0o444)
+            pack_dir.chmod(0o555)
+            (dest / "junk.txt").write_text("leftover", encoding="utf-8")
+            try:
+                with patcher:
+                    out = clone_or_update(ref, settings)
+            finally:
+                # If anything readonly survived, unblock tmp cleanup.
+                for path in (pack_dir, pack):
+                    try:
+                        path.chmod(0o755)
+                    except OSError:
+                        pass
+            self.assertEqual(out, dest)
+            self.assertFalse((dest / "junk.txt").exists())
+            self._assert_cloned(dest, settings)
+
+    def test_undeletable_leftover_falls_back_to_sibling_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            settings, ref, patcher = self._bare_remote(tmp)
+            dest = settings.repos_dir / "owner__repo"
+            dest.mkdir(parents=True)
+            (dest / "junk.txt").write_text("locked", encoding="utf-8")
+            real_remove = _remove_cache_tree
+
+            def refuse_original(path, settings_):
+                if Path(path).name == "owner__repo":
+                    return False   # e.g. a file held open on Windows
+                return real_remove(path, settings_)
+
+            with patcher, mock.patch(
+                    "changemind.github_repos._remove_cache_tree",
+                    side_effect=refuse_original):
+                out = clone_or_update(ref, settings)
+            self.assertEqual(out, settings.repos_dir / "owner__repo__2")
+            self._assert_cloned(out, settings)
+            # The undeletable leftover is left exactly as it was.
+            self.assertEqual(
+                (dest / "junk.txt").read_text(encoding="utf-8"), "locked")
+
+    def test_cache_removal_never_touches_outside_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            settings = Settings(data_dir=tmp / "data")
+            settings.ensure_dirs()
+            user_project = tmp / "my-project"
+            user_project.mkdir()
+            keep = user_project / "keep.txt"
+            keep.write_text("mine", encoding="utf-8")
+            self.assertFalse(_remove_cache_tree(user_project, settings))
+            self.assertTrue(keep.is_file())
+            self.assertFalse(
+                _remove_cache_tree(settings.repos_dir, settings))
+            self.assertTrue(settings.repos_dir.is_dir())
 
 
 class KotlinParserTest(unittest.TestCase):

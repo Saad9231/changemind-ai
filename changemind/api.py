@@ -1,4 +1,4 @@
-"""ChangeMind AI v1.0.3 backend — FastAPI.
+"""ChangeMind AI v1.0.4 backend — FastAPI.
 
 Run:  uvicorn changemind.api:app --reload --port 8000
 Then open http://127.0.0.1:8000/ for the dashboard.

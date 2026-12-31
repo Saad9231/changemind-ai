@@ -2,4 +2,4 @@
 for Android Java/Kotlin/XML applications, with real-time public GitHub
 repository monitoring."""
 
-__version__ = "1.0.3"
+__version__ = "1.0.4"

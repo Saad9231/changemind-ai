@@ -1,4 +1,4 @@
-"""ChangeMind analyzer v1.0.3: scan project -> graph -> hybrid impact ranking.
+"""ChangeMind analyzer v1.0.4: scan project -> graph -> hybrid impact ranking.
 
 Supports Android Java, Kotlin and XML. Files are only read as text; code
 from analyzed projects is never executed.

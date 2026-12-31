@@ -1,4 +1,4 @@
-# ChangeMind AI v1.0.3
+# ChangeMind AI v1.0.4
 
 **Hybrid Semantic and Structural Change Impact Analysis for Android
 Applications with Regression Test Prioritization — with real-time public
@@ -216,7 +216,7 @@ changemind/
   cli.py            command-line interface
 frontend/index.html dependency-free dashboard (no build step)
 sample_project/     bundled CampusHub demo (offline only, labelled)
-tests/              unittest suite (core + v1.0.3)
+tests/              unittest suite (core + v1.0.4)
 data/               runtime clones + SQLite DB (git-ignored)
 ```
 
@@ -294,6 +294,18 @@ See Quick start above: `cd` into the folder containing
 `py -m pip` / `python -m pip` instead of bare `pip`.
 
 ## Changelog
+
+### v1.0.4
+
+- Reconnecting a repository no longer fails with "fatal: destination
+  path '.../data/repos/<owner>__<repo>' already exists and is not an
+  empty directory" when a leftover cache folder (junk without `.git`,
+  a corrupt `.git`, or read-only `.git` pack files Windows refuses to
+  delete) survived cleanup. The leftover managed cache folder is now
+  removed completely (read-only files included) before cloning, and
+  if it still cannot be removed the repo is cloned into a fresh
+  sibling cache folder instead of failing. Files outside the managed
+  cache are never touched.
 
 ### v1.0.3
 

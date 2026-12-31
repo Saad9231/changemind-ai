@@ -1,6 +1,6 @@
 """Public GitHub repository connector.
 
-Security model (v1.0.3):
+Security model (v1.0.4):
 - Only https://github.com/<owner>/<repo> URLs are accepted. Other hosts,
   credentials-in-URL, ports, query strings and extra path segments are
   rejected, which closes the obvious SSRF / file:// / ext:: routes.
@@ -22,7 +22,10 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import stat
 import subprocess
+import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
@@ -255,13 +258,120 @@ def _looks_corrupt(exc: RepoError) -> bool:
         s in message for s in ("not a git repository", "bad object",
                                "corrupt", "invalid ref", "fatal: unable",
                                "does not appear to be a git repository",
+                               "not in a git directory",
+                               "destination path", "already exists and is "
+                               "not an empty directory",
                                "bad config", "unrecognized", "malformed"))
 
 
+def _rmtree_force_writable(func, path, _exc) -> None:
+    """shutil.rmtree error handler: make read-only files deletable.
+
+    Git pack files under .git are read-only, and on Windows deleting
+    them fails with PermissionError — which is how a leftover cache
+    folder used to survive cleanup and then break the next clone with
+    "destination path ... already exists and is not an empty
+    directory". chmod the entry (and its parent) writable and retry.
+    Symlinks are unlinked, never chmodded through to their target.
+    """
+    if os.path.islink(path):
+        os.unlink(path)
+        return
+    for target in (path, os.path.dirname(path)):
+        try:
+            os.chmod(target, stat.S_IWRITE | stat.S_IREAD | stat.S_IEXEC)
+        except OSError:
+            pass
+    func(path)
+
+
+def _remove_cache_tree(dest: Path, settings: Settings) -> bool:
+    """Completely remove a managed cache clone. True if it is gone.
+
+    Confined to cache clones directly under settings.repos_dir (a
+    symlink dest pointing elsewhere is refused, so its target is never
+    deleted). Handles read-only .git files and verifies removal
+    instead of silently ignoring errors.
+    """
+    if not os.path.lexists(dest):
+        return True
+    if dest.is_symlink():
+        # Unlink the link itself only; never follow it. (A symlinked
+        # cache dest is not a managed cache, so _is_managed_cache
+        # would refuse it — but removing a link that sits directly in
+        # the repos dir is safe; its target is never touched.)
+        try:
+            if dest.parent.resolve() != settings.repos_dir.resolve():
+                return False
+        except OSError:
+            return False
+        try:
+            dest.unlink()
+        except OSError:
+            return False
+        return not os.path.lexists(dest)
+    if not _is_managed_cache(dest, settings):
+        return False
+    for attempt in range(3):
+        try:
+            if dest.is_dir():
+                if sys.version_info >= (3, 12):
+                    shutil.rmtree(dest, onexc=_rmtree_force_writable)
+                else:  # onerror gets (func, path, exc_info)
+                    shutil.rmtree(
+                        dest,
+                        onerror=lambda f, p, e: _rmtree_force_writable(f, p, e))
+            else:
+                try:
+                    os.chmod(dest, stat.S_IWRITE | stat.S_IREAD)
+                except OSError:
+                    pass
+                dest.unlink()
+        except OSError:
+            pass
+        if not os.path.lexists(dest):
+            return True
+        if attempt < 2:
+            time.sleep(0.2)  # transient Windows file lock; retry
+    return not os.path.lexists(dest)
+
+
+def _prepare_fresh_dest(dest: Path, settings: Settings, report) -> Path:
+    """Return a path `git clone` can actually clone into.
+
+    A leftover non-empty cache folder (junk without .git, corrupt
+    .git, read-only pack files from an interrupted/copied clone) is
+    removed first. If it still cannot be removed (e.g. a file is held
+    open on Windows), fall back to a fresh unique sibling cache dir
+    instead of failing the connection.
+    """
+    if not os.path.lexists(dest):
+        return dest
+    if _remove_cache_tree(dest, settings):
+        return dest
+    for suffix in range(2, 100):
+        candidate = dest.with_name(f"{dest.name}__{suffix}")
+        if not os.path.lexists(candidate):
+            report("clone", f"Could not clear leftover cache folder "
+                            f"{dest.name}; cloning into {candidate.name} "
+                            "instead…")
+            return candidate
+        if _remove_cache_tree(candidate, settings):
+            return candidate
+    candidate = dest.with_name(f"{dest.name}__{int(time.time())}")
+    report("clone", f"Could not clear leftover cache folder {dest.name}; "
+                    f"cloning into {candidate.name} instead…")
+    return candidate
+
+
 def _fresh_clone(ref: RepoRef, settings: Settings, dest: Path,
-                 branch: str | None, report) -> None:
-    if dest.exists():
-        shutil.rmtree(dest, ignore_errors=True)
+                 branch: str | None, report) -> Path:
+    """Clone fresh, clearing any leftover cache folder first.
+
+    Returns the path actually cloned into — normally dest, but a
+    unique sibling if a leftover folder could not be removed.
+    """
+    dest = _prepare_fresh_dest(dest, settings, report)
     report("clone", f"Cloning public repo {ref.full_name} "
                     f"(depth {settings.clone_depth})…")
     try:
@@ -274,8 +384,9 @@ def _fresh_clone(ref: RepoRef, settings: Settings, dest: Path,
         target = branch or default_branch(dest, settings)
         checkout_branch(dest, target, settings)
     except RepoError:
-        shutil.rmtree(dest, ignore_errors=True)
+        _remove_cache_tree(dest, settings)
         raise
+    return dest
 
 
 def _update_cached(ref: RepoRef, settings: Settings, dest: Path,
@@ -323,9 +434,9 @@ def clone_or_update(ref: RepoRef, settings: Settings,
                 # if it is corrupt/unusable, drop it and clone fresh.
                 report("clone", "Cached clone was unusable "
                                 f"({exc}); re-cloning {ref.full_name} fresh…")
-                _fresh_clone(ref, settings, dest, branch, report)
+                dest = _fresh_clone(ref, settings, dest, branch, report)
     else:
-        _fresh_clone(ref, settings, dest, branch, report)
+        dest = _fresh_clone(ref, settings, dest, branch, report)
 
     report("verify", "Checking repository size and file tree…")
     count = _tracked_file_count(dest, settings)
