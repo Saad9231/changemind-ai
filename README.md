@@ -1,71 +1,83 @@
-# ChangeMind AI v1.0.4
+# ChangeMind AI
 
-**Hybrid Semantic and Structural Change Impact Analysis for Android
-Applications with Regression Test Prioritization.**
+**Hybrid semantic and structural change impact analysis for Android
+applications, with regression test prioritization.**
 
-ChangeMind is a web dashboard with a backend analysis engine. It
-analyzes Android applications: connect a public GitHub repository, and
-ChangeMind fetches its branches and commits, builds a dependency graph
-over its Java, Kotlin and XML files, and for any selected commit
-reports:
+![Version](https://img.shields.io/badge/version-1.0.4-teal)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+ChangeMind is a web dashboard with a backend analysis engine for
+Android projects. Connect a public GitHub repository and ChangeMind
+fetches its branches and commits, builds a dependency graph over its
+Java, Kotlin and XML files, and analyzes any selected commit to
+report:
 
 - the **blast radius** — affected files ranked by risk score
-- **why** each file is affected, with a structural / semantic / history
-  score breakdown
+- **why** each file is affected, with a structural / semantic /
+  history score breakdown
 - which **regression tests to run first**, with suggested Gradle
   commands
 
 Repositories are cached locally after the first fetch, so repeat
 analysis is fast and only new commits need to be fetched. Enable
-**Live Watch** and new commits on the watched branch are detected by
-polling and analyzed automatically.
+**Live Watch** and new commits on the watched branch are detected
+and analyzed automatically.
 
-## Quick start
+## Features
 
-Requirements: Python 3.10 or newer, and Git available on your `PATH`.
-
-```bash
-git clone <repository-url> changemind-ai
-cd changemind-ai
-python -m venv .venv
-```
-
-Activate the virtual environment, then install dependencies and start
-the server:
-
-```bash
-# Windows (PowerShell):  .\.venv\Scripts\Activate.ps1
-# Linux / macOS:         source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn changemind.api:app --port 8000
-```
-
-Open <http://127.0.0.1:8000/> in your browser, paste the URL of a
-public Android repository (`https://github.com/owner/repository`), and
-select **Connect & Analyze**. Progress is streamed while the repository
-is fetched and its latest commit is analyzed. From the dashboard you
-can switch branches, analyze any recent commit, inspect the impact
-graph and affected files, review the prioritized regression tests,
-reopen saved analyses from history, and adjust the scoring weights.
-
-Alternatively, run `.\run.ps1` on Windows or `./run.sh` on Linux/macOS;
-each script creates the virtual environment, installs dependencies and
-starts the server.
-
-### Command line
-
-The analyzer also runs without the server, using only the Python
-standard library:
-
-```bash
-python -m changemind analyze --project path/to/android-project --changed LoginActivity.java
-python -m changemind analyze --project path/to/android-project --commit HEAD
-python -m changemind analyze --project path/to/android-project --diff HEAD~1..HEAD --format json --output report.json
-python -m changemind graph --project path/to/android-project
-python -m changemind evaluate --labels path/to/labels.json
-```
+- **Real public repositories** — connect any public Android
+  repository on GitHub by URL; branches, commits and diffs come from
+  real Git data
+- **Java, Kotlin and XML parsing** — activities, fragments,
+  repositories, services, layouts, resources, manifest declarations
+  and tests
+- **Dependency graph** — imports, inheritance, type use, layout
+  binding, Intent targets, custom views, XML includes, resource
+  references and test targets
+- **Hybrid risk scoring** — structural graph distance, semantic
+  similarity and Git co-change history combined into one ranked
+  score per affected file, with reasons
+- **Impact graph dashboard** — interactive blast-radius graph,
+  affected-file explorer, diff viewer and commit timeline
+- **Regression test prioritization** — the tests most likely to be
+  affected, ordered first, with copyable Gradle commands
+- **Live Watch** — new commits on a watched branch are detected by
+  polling and analyzed automatically
+- **Analysis history** — past reports are stored locally and can be
+  reopened at any time
+- **Adjustable scoring weights** — re-rank a report live from the
+  Settings view
+- **Safe by design** — repository code is read as text and never
+  executed; suggested test commands are shown for you to run in
+  your own checkout or CI
 
 ## How it works
+
+1. Paste the URL of a public Android repository and select
+   **Connect & Analyze**.
+2. ChangeMind validates the URL, fetches the repository into a
+   local cache and reads its branches and recent commits.
+3. The latest commit (or any commit you select) is analyzed: its
+   changed files are parsed and matched against the dependency
+   graph built from the whole project.
+4. Every candidate file receives a hybrid risk score:
+
+   ```
+   Risk = 0.50 x Structural + 0.30 x Semantic + 0.20 x History
+   ```
+
+   - **Structural** — weighted dependency-graph distance from the
+     changed files
+   - **Semantic** — TF-IDF cosine similarity between the changed
+     code and the candidate file; a lightweight baseline, not a
+     trained embedding model
+   - **History** — Git co-change frequency: how often the candidate
+     file changed in the same commits as the changed files
+5. The dashboard presents the blast radius, the affected files with
+   reasons, and the prioritized regression tests. With Live Watch
+   enabled, step 3 repeats automatically for each new commit.
 
 ```mermaid
 flowchart LR
@@ -81,86 +93,93 @@ flowchart LR
     WATCH[Live Watch poller] -->|new head commit| API
 ```
 
-Each candidate file receives a hybrid risk score:
+## Tech stack
 
+| Layer | Technology |
+|---|---|
+| Backend | Python 3.10+, FastAPI, Uvicorn |
+| Dashboard | HTML, CSS and vanilla JavaScript (no build step) |
+| Storage | SQLite (analysis history), local Git cache |
+| Repository access | Git CLI (depth-limited clone and fetch) |
+| Analysis | Custom Java / Kotlin / XML parsers, dependency graph, TF-IDF |
+
+## Getting started
+
+Requirements: Python 3.10 or newer, and Git available on your
+`PATH`.
+
+```bash
+git clone https://github.com/Saad9231/changemind-ai.git
+cd changemind-ai
+python -m venv .venv
 ```
-Risk = 0.50 x Structural + 0.30 x Semantic + 0.20 x History
+
+Activate the virtual environment, then install dependencies and
+start the server:
+
+```bash
+# Windows (PowerShell):  .\.venv\Scripts\Activate.ps1
+# Linux / macOS:         source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn changemind.api:app --port 8000
 ```
 
-- **Structural** — weighted dependency-graph distance from the changed
-  files, covering imports, inheritance, type use, layout binding,
-  Intent targets, manifest declarations, custom views, XML includes,
-  resource references and test targets.
-- **Semantic** — TF-IDF cosine similarity between the changed code and
-  the candidate file. This is a lightweight baseline, not a trained
-  embedding model.
-- **History** — Git co-change frequency: how often the candidate file
-  changed in the same commits as the changed files.
+Open <http://127.0.0.1:8000/> in your browser.
 
-The weights can be adjusted in the dashboard Settings view; the
-current report is re-ranked immediately.
+Alternatively, run `.\run.ps1` on Windows or `./run.sh` on
+Linux/macOS; each script creates the virtual environment, installs
+dependencies and starts the server.
 
-### Live Watch
+## Usage
 
-Live Watch is polling-based: the backend periodically checks the
-watched branch head (every 30 seconds by default, configurable) and,
-when a new commit appears, fetches it and runs the analysis
-automatically. Webhook-based instant notification would require a
-GitHub App integration and is not part of this version.
+1. Paste a public Android repository URL, for example
+   `https://github.com/owner/repository`, and select
+   **Connect & Analyze**. Progress is streamed while the repository
+   is fetched and its latest commit is analyzed.
+2. Explore the **Overview** for the blast-radius summary, the
+   **Impact Graph** for the visual dependency view, and
+   **Affected Files** for the ranked list with score breakdowns.
+3. Open **Regression Tests** to see which tests to run first, with
+   suggested Gradle commands you can copy into your own checkout
+   or CI.
+4. Switch branches or analyze any recent commit from the commit
+   timeline; reopen earlier reports from **History**.
+5. Enable **Live Watch** to have new commits on the current branch
+   analyzed automatically as they land.
+6. Adjust the structural / semantic / history weights in
+   **Settings** to re-rank the current report immediately.
 
-## Security
+### Command line
 
-- **Public GitHub repositories only.** Only
-  `https://github.com/<owner>/<repository>` URLs are accepted; other
-  hosts, SSH and file URLs, embedded credentials, ports, query strings
-  and extra path segments are rejected.
-- **Repository code is never executed.** Source files are read and
-  parsed as text. Suggested Gradle test commands are displayed for you
-  to run in your own checkout or CI; ChangeMind does not run them.
-- Fetching uses the Git CLI without a shell, with terminal prompts
-  disabled, timeouts, and limits on repository size, scanned files and
-  individual file size. Repository hooks are disabled in the local
-  cache before checkout, so cloned content cannot run code locally.
-- Cached clones and the analysis history database are stored locally
-  in the `data/` directory and can be deleted at any time.
+The analyzer also runs without the server, using only the Python
+standard library:
 
-## API reference
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/` | Dashboard |
-| GET | `/api/health` · `/api/config` | Health and runtime configuration |
-| POST | `/api/repos/connect` | Connect (fetch or update) a public GitHub repository |
-| GET | `/api/repos/connect/stream?url=...` | Connect with streamed progress events |
-| GET | `/api/repos` · `/api/repos/{id}` | List repositories / repository detail |
-| DELETE | `/api/repos/{id}?delete_clone=true` | Remove a repository and optionally its cache |
-| POST | `/api/repos/{id}/refresh` | Fetch the latest commits for the current branch |
-| POST | `/api/repos/{id}/branch` | Switch branch |
-| GET | `/api/repos/{id}/commits?branch=&limit=` | Recent commits |
-| GET | `/api/repos/{id}/commits/{sha}` | Commit detail: changed files and diff |
-| POST | `/api/repos/{id}/analyze` | Analyze the latest or a selected commit |
-| GET | `/api/repos/{id}/analyze/stream?commit_sha=` | Analyze with streamed progress events |
-| POST | `/api/analyze/local` | Analyze a local project folder |
-| POST | `/api/analyze/zip` | Analyze an uploaded project ZIP |
-| GET | `/api/analyses` · `/api/analyses/{id}` | Analysis history / reopen a report |
-| DELETE | `/api/analyses/{id}` | Delete a saved analysis |
-| POST | `/api/repos/{id}/watch` | Enable or disable Live Watch |
-| GET | `/api/repos/{id}/watch` | Live Watch status |
-| POST | `/api/repos/{id}/watch/check-now` | Check the watched branch immediately |
-
-Interactive API documentation is available at
-<http://127.0.0.1:8000/docs> while the server is running.
+```bash
+python -m changemind analyze --project path/to/android-project --changed LoginActivity.java
+python -m changemind analyze --project path/to/android-project --commit HEAD
+python -m changemind analyze --project path/to/android-project --diff HEAD~1..HEAD --format json --output report.json
+python -m changemind graph --project path/to/android-project
+python -m changemind evaluate --labels path/to/labels.json
+```
 
 ## Configuration
 
-All settings are optional; see `.env.example`. Available variables:
-`CHANGEMIND_DATA_DIR`, `CHANGEMIND_CLONE_DEPTH`,
-`CHANGEMIND_CLONE_TIMEOUT`, `CHANGEMIND_MAX_REPO_FILES`,
-`CHANGEMIND_MAX_SCAN_FILES`, `CHANGEMIND_MAX_FILE_BYTES` and
-`CHANGEMIND_WATCH_POLL_SECONDS`.
+All settings are optional; see `.env.example` for placeholders you
+can copy to `.env` or set in your shell:
 
-Analysis history is stored in a local SQLite database under `data/`,
-created automatically on first run.
+| Variable | Purpose |
+|---|---|
+| `CHANGEMIND_DATA_DIR` | Local cache and database directory |
+| `CHANGEMIND_CLONE_DEPTH` | How much commit history to fetch |
+| `CHANGEMIND_CLONE_TIMEOUT` | Fetch timeout in seconds |
+| `CHANGEMIND_MAX_REPO_FILES` | Maximum tracked files accepted |
+| `CHANGEMIND_MAX_SCAN_FILES` | Maximum source files scanned |
+| `CHANGEMIND_MAX_FILE_BYTES` | Maximum size of a single scanned file |
+| `CHANGEMIND_WATCH_POLL_SECONDS` | Live Watch polling interval |
+
+Analysis history is stored in a local SQLite database under the
+data directory, created automatically on first run. The data
+directory is a disposable cache and can be deleted at any time.
 
 ## Project structure
 
@@ -171,6 +190,9 @@ changemind/
   github_repos.py   URL validation, fetch/cache, branches, commits, diffs
   watch.py          Polling-based Live Watch manager
   db.py             SQLite persistence
+  errors.py         Professional, user-facing error messages
+  config.py         Runtime configuration
+  models.py         Shared data models
   java_parser.py    Java source parser
   kotlin_parser.py  Kotlin source parser
   xml_parser.py     Layout, manifest and resource parser
@@ -182,53 +204,97 @@ changemind/
   cli.py            Command-line interface
 frontend/
   index.html        Dashboard (no build step)
-data/               Local repository cache and database (created at runtime)
+run.ps1 / run.sh    One-command setup and start scripts
 ```
+
+## Security
+
+- **Public GitHub repositories only.** Only
+  `https://github.com/<owner>/<repository>` URLs are accepted;
+  other hosts, SSH and file URLs, embedded credentials, ports,
+  query strings and extra path segments are rejected.
+- **Repository code is never executed.** Source files are read and
+  parsed as text. Suggested Gradle test commands are displayed for
+  you to run in your own checkout or CI; ChangeMind does not run
+  them.
+- Fetching uses the Git CLI without a shell, with terminal prompts
+  disabled, timeouts, and limits on repository size, scanned files
+  and individual file size. Repository hooks are disabled in the
+  local cache before checkout, so cloned content cannot run code
+  locally.
+- Error messages shown in the dashboard are clean and professional;
+  technical diagnostics stay in the server log.
 
 ## Evaluation
 
 The `evaluate` command computes Precision@5, Recall@10, MRR and F1
-from a labels file you provide, mapping commits to the files known to
-be impacted. This supports comparing the hybrid ranking against
-structural-only or semantic-only configurations on your own labelled
-data. No accuracy figures are claimed for the default configuration.
+from a labels file you provide, mapping commits to the files known
+to be impacted. This supports comparing the hybrid ranking against
+structural-only or semantic-only configurations on your own
+labelled data. No accuracy figures are claimed for the default
+configuration.
 
 ## Limitations
 
-- Semantic similarity uses TF-IDF rather than trained code embeddings.
-- The parsers are lightweight; reflection, dependency-injection
-  frameworks and generated code can hide dependency edges. Kotlin and
-  Compose support is based on type references rather than full
-  composition analysis.
+- Semantic similarity uses TF-IDF rather than trained code
+  embeddings.
+- The parsers are lightweight; reflection,
+  dependency-injection frameworks and generated code can hide
+  dependency edges. Kotlin and Compose support is based on type
+  references rather than full composition analysis.
 - Co-change history is bounded by the configured fetch depth.
-- Public GitHub repositories only; private repositories and webhooks
-  are not supported in this version.
+- Public GitHub repositories only; private repositories and
+  webhooks are not supported in this version.
 - Suggested test commands are never executed by ChangeMind.
+
+## Roadmap
+
+Planned directions, not part of the current release:
+
+- Private repository support through a read-only GitHub App
+- Webhook-based instant analysis on push and pull request events
+- Trained code embeddings (for example CodeBERT) for the semantic
+  score
+- CI integration with pull-request impact comments and checks
+- Deeper Kotlin / Jetpack Compose analysis
 
 ## Troubleshooting
 
 - **The server cannot find the `changemind` package.** Run the
   commands from the project root — the folder containing
   `requirements.txt` and the `changemind` package folder.
-- **`pip` is not recognized.** Use `python -m pip install -r
-  requirements.txt` instead, with the virtual environment activated.
-- **Connecting a repository fails.** Confirm the repository is public,
-  the URL matches `https://github.com/owner/repository`, Git is
-  installed and on your `PATH`, and you have network access. Then try
-  connecting again; an interrupted or incomplete local cache is
+- **`pip` is not recognized.** Use
+  `python -m pip install -r requirements.txt` instead, with the
+  virtual environment activated.
+- **The port is already in use.** Another server instance is
+  running; stop it, or start on a different port with
+  `--port 8001` and open that address instead.
+- **Connecting a repository fails.** Confirm the repository is
+  public, the URL matches `https://github.com/owner/repository`,
+  Git is installed and on your `PATH`, and you have network
+  access. Then try connecting again; an incomplete local cache is
   recovered automatically.
+
+## Contributing
+
+Issues and pull requests are welcome. Please keep changes focused,
+describe the problem and the fix clearly, and make sure the
+dashboard still works end to end with a real public repository
+before submitting.
 
 ## Changelog
 
 ### v1.0.4
 
-- Reconnecting a repository now recovers cleanly when an incomplete
+- Professional cleanup: real repositories only, clean error
+  messages, and a maintained project README.
+- Reconnecting a repository recovers cleanly when an incomplete
   local cache is left over from an interrupted fetch.
 
 ### v1.0.3
 
-- Cached repositories recover automatically from stale lock files left
-  by an interrupted fetch.
+- Cached repositories recover automatically from stale lock files
+  left by an interrupted fetch.
 
 ### v1.0.2
 
@@ -238,10 +304,12 @@ data. No accuracy figures are claimed for the default configuration.
 
 ### v1.0.1
 
-- Analyzing a commit with no changed files now returns a clear empty
+- Analyzing a commit with no changed files returns a clear empty
   report instead of an error.
-- Custom analysis requests with no changed files return a validation
-  error with guidance.
+
+## Author
+
+**Muhammad Saad Iqbal**
 
 ## License
 
