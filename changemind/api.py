@@ -20,16 +20,21 @@ from . import __version__
 from .analyzer import analyze_project
 from .config import ROOT, Settings, load_settings
 from .db import Database
+from .errors import (ANALYSIS_FAILED_MESSAGE, GENERIC_FAILED_MESSAGE,
+                     PREPARE_FAILED_MESSAGE, sanitize_user_message,
+                     user_message_for_exception)
 from .github_repos import (RepoError, RepoRef, checkout_branch, clone_or_update,
                            commit_changed_files, commit_diff, current_branch,
                            default_branch, file_tree_stats, git_run, head_sha,
                            list_branches, ls_remote_head, parse_github_url,
-                           recent_commits, repo_path, validate_branch,
-                           validate_sha)
+                           recent_commits, remove_cached_clone,
+                           validate_branch, validate_sha)
+from .history import GitError
 from .watch import WatchManager
 
 try:
     from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+    from fastapi.exceptions import RequestValidationError
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
     from pydantic import BaseModel, Field
@@ -45,7 +50,6 @@ logging.basicConfig(level=logging.INFO,
 log = logging.getLogger("changemind.api")
 
 FRONTEND = ROOT / "frontend" / "index.html"
-SAMPLE_PROJECT = ROOT / "sample_project" / "CampusHub"
 
 _settings: Settings | None = None
 _db: Database | None = None
@@ -71,7 +75,10 @@ def _watch_on_new_commit(repo: dict, new_sha: str) -> int:
     settings = get_settings()
     ref = RepoRef(owner=repo["owner"], repo=repo["repo"])
     branch = repo.get("watch_branch") or repo.get("current_branch") or "main"
-    path = clone_or_update(ref, settings, branch=branch)
+    path = clone_or_update(ref, settings, branch=branch,
+                           cached_path=Path(repo["local_path"]))
+    if str(path) != repo["local_path"]:
+        get_db().update_repo_state(repo["id"], local_path=str(path))
     result = _analyze_repo_commit(repo["id"], path, new_sha, branch,
                                   weights=None, top=50, trigger="watch")
     return result["analysis_id"]
@@ -120,15 +127,38 @@ def _startup() -> None:
 
 @app.exception_handler(RepoError)
 async def _repo_error_handler(_request, exc: RepoError):
+    if exc.detail:
+        log.warning("repository error (%s): %s", exc.kind, exc.detail)
+    message = sanitize_user_message(exc.user_message,
+                                    PREPARE_FAILED_MESSAGE)
     return JSONResponse(status_code=exc.status,
-                        content={"detail": str(exc), "error": str(exc)})
+                        content={"detail": message, "error": message})
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error_handler(_request, exc: RequestValidationError):
+    log.warning("request validation failed: %s", exc.errors())
+    message = "Please check the information you entered and try again."
+    return JSONResponse(status_code=422,
+                        content={"detail": message, "error": message})
+
+
+@app.exception_handler(Exception)
+async def _unhandled_error_handler(_request, exc: Exception):
+    # Full diagnostics go to the server log only; clients always get
+    # clean, professional copy with no paths or internal details.
+    log.exception("unhandled API error")
+    return JSONResponse(
+        status_code=500,
+        content={"detail": GENERIC_FAILED_MESSAGE,
+                 "error": GENERIC_FAILED_MESSAGE})
 
 
 # --------------------------------------------------------------------------
 # Request models
 # --------------------------------------------------------------------------
 class ConnectRequest(BaseModel):
-    url: str = Field(..., examples=["https://github.com/Saad9231/agrismart"])
+    url: str = Field(..., examples=["https://github.com/owner/repository"])
     branch: str | None = None
 
 
@@ -165,7 +195,7 @@ class WatchRequest(BaseModel):
 def _repo_or_404(repo_id: int) -> dict:
     repo = get_db().get_repo(repo_id)
     if not repo:
-        raise HTTPException(status_code=404, detail=f"Repo {repo_id} not found")
+        raise HTTPException(status_code=404, detail="Repository not found.")
     return repo
 
 
@@ -186,7 +216,8 @@ def _commit_info(path: Path, sha: str) -> dict:
 def _repo_payload(repo: dict, include_commits: bool = True) -> dict:
     settings = get_settings()
     path = Path(repo["local_path"])
-    payload = dict(repo)
+    payload = {key: value for key, value in repo.items()
+               if key != "local_path"}
     payload["full_name"] = f"{repo['owner']}/{repo['repo']}"
     payload["watch"] = get_watch().status(repo["id"])
     if path.is_dir():
@@ -197,20 +228,28 @@ def _repo_payload(repo: dict, include_commits: bool = True) -> dict:
                 payload["commits"] = recent_commits(
                     path, settings, branch=repo["current_branch"], limit=30)
         except RepoError as exc:
-            payload["clone_error"] = str(exc)
+            log.warning("could not read connected repository %s: %s",
+                        repo["id"], exc.detail or exc)
+            payload["clone_error"] = sanitize_user_message(
+                exc.user_message, PREPARE_FAILED_MESSAGE)
     else:
-        payload["clone_error"] = "Local clone missing; reconnect the repo."
+        payload["clone_error"] = (
+            "This repository needs to be reconnected before it can be "
+            "analyzed.")
     return payload
 
 
 def _connect(url: str, branch: str | None, progress=None) -> dict:
     settings = get_settings()
+    if progress:
+        progress("validate", "Validating repository…")
     ref = parse_github_url(url)
+    existing = get_db().get_repo_by_name(ref.owner, ref.repo)
+    cached = Path(existing["local_path"]) if existing else None
+    path = clone_or_update(ref, settings, branch=branch, progress=progress,
+                           cached_path=cached)
     if progress:
-        progress("validate", f"Validated public GitHub URL {ref.html_url}")
-    path = clone_or_update(ref, settings, branch=branch, progress=progress)
-    if progress:
-        progress("metadata", "Reading branches, commits and file tree…")
+        progress("metadata", "Loading repository details…")
     default = default_branch(path, settings)
     current = current_branch(path, settings)
     head = head_sha(path, settings)
@@ -219,7 +258,7 @@ def _connect(url: str, branch: str | None, progress=None) -> dict:
         clone_url=ref.clone_url, local_path=str(path),
         default_branch=default, current_branch=current, head_sha=head)
     if progress:
-        progress("done", f"Connected {ref.full_name} @ {current} ({head[:8]})")
+        progress("done", f"Connected to {ref.full_name}.")
     return _repo_payload(repo)
 
 
@@ -230,19 +269,31 @@ def _analyze_repo_commit(repo_id: int, path: Path, sha: str, branch: str,
     repo = _repo_or_404(repo_id)
     validate_sha(sha)
     if progress:
-        progress("diff", f"Reading changed files for commit {sha[:8]}…")
+        progress("diff", "Analyzing latest commit…"
+                 if trigger == "latest" else "Analyzing selected commit…")
     changed_detail = commit_changed_files(path, settings, sha)
     diff = commit_diff(path, settings, sha)
     info = _commit_info(path, sha)
-    report = analyze_project(
-        path, changed_files=[c["path"] for c in changed_detail],
-        weights=weights, top=top, diff_text=diff["diff"], progress=progress,
-        max_scan_files=settings.max_scan_files,
-        max_file_bytes=settings.max_file_bytes,
-        # Empty-diff commits (e.g. merges with no first-parent changes)
-        # return a graceful empty report instead of an error. This also
-        # covers Live Watch auto-analysis of such commits.
-        allow_empty_changed_files=True)
+    try:
+        report = analyze_project(
+            path, changed_files=[c["path"] for c in changed_detail],
+            weights=weights, top=top, diff_text=diff["diff"],
+            progress=progress,
+            max_scan_files=settings.max_scan_files,
+            max_file_bytes=settings.max_file_bytes,
+            # Empty-diff commits (e.g. merges with no first-parent
+            # changes) return a graceful empty report instead of an
+            # error. This also covers Live Watch auto-analysis.
+            allow_empty_changed_files=True)
+    except (FileNotFoundError, ValueError, GitError) as exc:
+        log.warning("analysis rejected for repo %s: %s", repo_id, exc)
+        raise RepoError(
+            user_message_for_exception(exc, ANALYSIS_FAILED_MESSAGE),
+            status=422, detail=str(exc), kind="analysis") from exc
+    except Exception as exc:
+        log.exception("analysis failed for repo %s", repo_id)
+        raise RepoError(ANALYSIS_FAILED_MESSAGE, status=500,
+                        detail=repr(exc), kind="analysis") from exc
     report["repo"] = {"id": repo_id, "full_name": f"{repo['owner']}/{repo['repo']}",
                       "html_url": repo["html_url"], "branch": branch}
     report["commit"] = {**info, "changed_files_detail": changed_detail,
@@ -257,23 +308,40 @@ def _analyze_repo_commit(repo_id: int, path: Path, sha: str, branch: str,
     return report
 
 
-def _sse(run_fn) -> StreamingResponse:
-    """Run run_fn(progress) in a thread; stream progress + final result."""
+def _sse(run_fn, fallback: str = GENERIC_FAILED_MESSAGE) -> StreamingResponse:
+    """Run run_fn(progress) in a thread; stream progress + final result.
+
+    Progress and error events are sanitized here as a final safeguard,
+    so no internal detail can reach the client even if a caller passes
+    an unpolished message.
+    """
     events: queue.Queue = queue.Queue()
 
     def progress(stage: str, message: str) -> None:
-        events.put({"type": "progress", "stage": stage, "message": message})
+        events.put({"type": "progress", "stage": stage,
+                    "message": sanitize_user_message(message, "Working…")})
 
     def worker() -> None:
         try:
             result = run_fn(progress)
             events.put({"type": "result", "data": result})
         except RepoError as exc:
-            events.put({"type": "error", "message": str(exc),
+            if exc.detail:
+                log.warning("streamed operation failed (%s): %s",
+                            exc.kind, exc.detail)
+            events.put({"type": "error",
+                        "message": sanitize_user_message(exc.user_message,
+                                                         fallback),
                         "status": exc.status})
-        except Exception as exc:  # noqa: BLE001 - stream must report failures
-            log.exception("SSE operation failed")
-            events.put({"type": "error", "message": str(exc), "status": 500})
+        except HTTPException as exc:
+            events.put({"type": "error",
+                        "message": sanitize_user_message(exc.detail,
+                                                         fallback),
+                        "status": exc.status_code})
+        except Exception:  # noqa: BLE001 - stream must report failures
+            log.exception("streamed operation failed")
+            events.put({"type": "error", "message": fallback,
+                        "status": 500})
         finally:
             events.put(None)
 
@@ -297,7 +365,8 @@ def _sse(run_fn) -> StreamingResponse:
 @app.get("/")
 def dashboard() -> FileResponse:
     if not FRONTEND.is_file():
-        raise HTTPException(status_code=404, detail="Dashboard not found")
+        raise HTTPException(status_code=404,
+                            detail="The dashboard is unavailable.")
     return FileResponse(FRONTEND, media_type="text/html")
 
 
@@ -306,7 +375,6 @@ def dashboard() -> FileResponse:
 def health() -> dict:
     settings = get_settings()
     return {"status": "ok", "tool": "ChangeMind AI", "version": __version__,
-            "data_dir": str(settings.data_dir),
             "repos_connected": len(get_db().list_repos())}
 
 
@@ -321,7 +389,7 @@ def config() -> dict:
         "watch_poll_seconds": settings.watch_poll_seconds,
         "default_weights": {"structural": 0.50, "semantic": 0.30,
                             "history": 0.20},
-        "example_repo_url": "https://github.com/Saad9231/agrismart",
+        "example_repo_url": "https://github.com/owner/repository",
         "security": "Public GitHub repos only; cloned code is read as text "
                     "and never executed.",
     }
@@ -338,7 +406,8 @@ def connect_repo(request: ConnectRequest) -> JSONResponse:
 @app.get("/api/repos/connect/stream")
 def connect_repo_stream(url: str = Query(...),
                         branch: str | None = Query(None)):
-    return _sse(lambda progress: _connect(url, branch, progress=progress))
+    return _sse(lambda progress: _connect(url, branch, progress=progress),
+                fallback=PREPARE_FAILED_MESSAGE)
 
 
 @app.get("/api/repos")
@@ -355,12 +424,16 @@ def repo_detail(repo_id: int) -> dict:
 @app.delete("/api/repos/{repo_id}")
 def delete_repo(repo_id: int, delete_clone: bool = Query(False)) -> dict:
     repo = _repo_or_404(repo_id)
+    clone_deleted = False
     if delete_clone:
-        import shutil
-        shutil.rmtree(repo["local_path"], ignore_errors=True)
+        clone_deleted = remove_cached_clone(Path(repo["local_path"]),
+                                            get_settings())
+        if not clone_deleted:
+            log.warning("could not remove cached copy for repo %s",
+                        repo_id)
     get_db().delete_repo(repo_id)
     return {"deleted": True, "repo_id": repo_id,
-            "clone_deleted": bool(delete_clone)}
+            "clone_deleted": clone_deleted}
 
 
 @app.post("/api/repos/{repo_id}/refresh")
@@ -375,18 +448,29 @@ def switch_branch(repo_id: int, request: BranchRequest) -> dict:
     repo = _repo_or_404(repo_id)
     branch = validate_branch(request.branch)
     ref = RepoRef(owner=repo["owner"], repo=repo["repo"])
-    path = clone_or_update(ref, settings, branch=branch)
+    path = clone_or_update(ref, settings, branch=branch,
+                           cached_path=Path(repo["local_path"]))
     updated = get_db().update_repo_state(
-        repo_id, current_branch=branch, head_sha=head_sha(path, settings),
+        repo_id, current_branch=branch, local_path=str(path),
+        head_sha=head_sha(path, settings),
         last_seen_sha=head_sha(path, settings))
     return _repo_payload(updated)
+
+
+def _existing_clone_path(repo: dict) -> Path:
+    path = Path(repo["local_path"])
+    if not (path / ".git").is_dir():
+        raise RepoError(
+            "This repository needs to be reconnected before its "
+            "commits can be loaded.", status=409, kind="cache")
+    return path
 
 
 @app.get("/api/repos/{repo_id}/commits")
 def repo_commits(repo_id: int, branch: str | None = Query(None),
                  limit: int = Query(30)) -> dict:
     repo = _repo_or_404(repo_id)
-    path = Path(repo["local_path"])
+    path = _existing_clone_path(repo)
     use_branch = validate_branch(branch) if branch else repo["current_branch"]
     return {"branch": use_branch,
             "commits": recent_commits(path, get_settings(),
@@ -397,7 +481,7 @@ def repo_commits(repo_id: int, branch: str | None = Query(None),
 def repo_commit_detail(repo_id: int, sha: str) -> dict:
     settings = get_settings()
     repo = _repo_or_404(repo_id)
-    path = Path(repo["local_path"])
+    path = _existing_clone_path(repo)
     validate_sha(sha)
     return {"commit": _commit_info(path, sha),
             "changed_files": commit_changed_files(path, settings, sha),
@@ -411,13 +495,12 @@ def _prepare_repo_for_analysis(repo: dict, branch: str | None) -> tuple[Path, st
     settings = get_settings()
     path = Path(repo["local_path"])
     use_branch = validate_branch(branch) if branch else repo["current_branch"]
-    if not (path / ".git").is_dir():
+    if not (path / ".git").is_dir() or use_branch != repo["current_branch"]:
         ref = RepoRef(owner=repo["owner"], repo=repo["repo"])
-        path = clone_or_update(ref, settings, branch=use_branch)
-    elif use_branch != repo["current_branch"]:
-        ref = RepoRef(owner=repo["owner"], repo=repo["repo"])
-        path = clone_or_update(ref, settings, branch=use_branch)
+        path = clone_or_update(ref, settings, branch=use_branch,
+                               cached_path=path)
         get_db().update_repo_state(repo["id"], current_branch=use_branch,
+                                   local_path=str(path),
                                    head_sha=head_sha(path, settings))
     return path, use_branch
 
@@ -432,15 +515,19 @@ def analyze_repo(repo_id: int, request: AnalyzeRepoRequest) -> JSONResponse:
         if not cleaned:
             raise HTTPException(
                 status_code=400,
-                detail="changed_files must contain at least one file for "
-                       "custom analysis. Omit it to analyze a commit.")
+                detail="Select at least one changed file for a custom "
+                       "analysis, or analyze a commit instead.")
         try:
             report = analyze_project(
                 path, changed_files=cleaned, weights=request.weights,
                 top=request.top, max_scan_files=get_settings().max_scan_files,
                 max_file_bytes=get_settings().max_file_bytes)
-        except (FileNotFoundError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (FileNotFoundError, ValueError, GitError) as exc:
+            log.warning("analysis rejected: %s", exc)
+            raise HTTPException(
+                status_code=400,
+                detail=user_message_for_exception(
+                    exc, ANALYSIS_FAILED_MESSAGE)) from exc
         report["repo"] = {"id": repo_id,
                           "full_name": f"{repo['owner']}/{repo['repo']}",
                           "html_url": repo["html_url"], "branch": branch}
@@ -463,13 +550,13 @@ def analyze_repo_stream(repo_id: int,
                         top: int = Query(50)):
     def run(progress):
         repo = _repo_or_404(repo_id)
-        progress("prepare", "Preparing local clone…")
+        progress("prepare", "Preparing repository…")
         path, use_branch = _prepare_repo_for_analysis(repo, branch)
         sha = commit_sha or head_sha(path, get_settings())
         trigger = "manual" if commit_sha else "latest"
         return _analyze_repo_commit(repo_id, path, sha, use_branch, None,
                                     top, trigger, progress=progress)
-    return _sse(run)
+    return _sse(run, fallback=ANALYSIS_FAILED_MESSAGE)
 
 
 @app.post("/api/analyze/local")
@@ -478,14 +565,15 @@ def analyze_local(request: AnalyzeLocalRequest) -> JSONResponse:
     if not path.is_absolute():
         path = (ROOT / path).resolve()
     if not path.exists():
-        raise HTTPException(status_code=404,
-                            detail=f"Project path not found: {request.project_path}")
+        raise HTTPException(
+            status_code=404,
+            detail="The selected project folder could not be found.")
     cleaned = [str(c).strip() for c in request.changed_files if str(c).strip()]
     if not cleaned and not request.diff_range and not request.commit:
         raise HTTPException(
             status_code=400,
-            detail="changed_files must contain at least one file, or "
-                   "provide a commit / diff_range to analyze.")
+            detail="Select at least one changed file, or choose a "
+                   "commit to analyze.")
     try:
         report = analyze_project(
             path, changed_files=cleaned, weights=request.weights,
@@ -493,10 +581,14 @@ def analyze_local(request: AnalyzeLocalRequest) -> JSONResponse:
             commit=request.commit,
             max_scan_files=get_settings().max_scan_files,
             max_file_bytes=get_settings().max_file_bytes)
-    except (FileNotFoundError, ValueError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except (FileNotFoundError, ValueError, GitError) as exc:
+        log.warning("analysis rejected: %s", exc)
+        raise HTTPException(
+            status_code=400,
+            detail=user_message_for_exception(
+                exc, ANALYSIS_FAILED_MESSAGE)) from exc
     report["analysis_id"] = get_db().save_analysis(
-        report, source="local", repo_full_name=str(path), trigger="manual")
+        report, source="local", repo_full_name=path.name or "Local project", trigger="manual")
     return JSONResponse(report)
 
 
@@ -505,7 +597,8 @@ async def analyze_zip(file: UploadFile = File(...),
                       changed_files: str = Form("[]"),
                       top: int = Form(50)) -> JSONResponse:
     if not (file.filename or "").lower().endswith(".zip"):
-        raise HTTPException(status_code=400, detail="Upload must be a .zip file")
+        raise HTTPException(status_code=400,
+                            detail="Please upload a ZIP file.")
     try:
         parsed = json.loads(changed_files)
         changed = parsed if isinstance(parsed, list) else [str(parsed)]
@@ -515,34 +608,26 @@ async def analyze_zip(file: UploadFile = File(...),
     if not changed:
         raise HTTPException(
             status_code=400,
-            detail="changed_files is required (JSON list or comma-separated)")
+            detail="Select at least one changed file to analyze.")
     data = await file.read()
     if len(data) > get_settings().max_zip_bytes:
-        raise HTTPException(status_code=413, detail="ZIP upload too large")
+        raise HTTPException(status_code=413,
+                            detail="This ZIP file is too large to analyze.")
     with tempfile.TemporaryDirectory(prefix="changemind-upload-") as tmp:
         zip_path = Path(tmp) / "project.zip"
         zip_path.write_bytes(data)
         try:
             report = analyze_project(zip_path, changed_files=[str(c) for c in changed],
                                      top=top)
-        except (FileNotFoundError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (FileNotFoundError, ValueError, GitError) as exc:
+            log.warning("analysis rejected: %s", exc)
+            raise HTTPException(
+                status_code=400,
+                detail=user_message_for_exception(
+                    exc, ANALYSIS_FAILED_MESSAGE)) from exc
     report["analysis_id"] = get_db().save_analysis(
-        report, source="zip", repo_full_name=file.filename or "upload.zip",
+        report, source="zip", repo_full_name=Path(file.filename or "upload.zip").name,
         trigger="manual")
-    return JSONResponse(report)
-
-
-@app.get("/api/sample-report")
-@app.get("/sample-report")
-def sample_report() -> JSONResponse:
-    """Optional offline demo on the bundled sample (clearly labelled)."""
-    if not SAMPLE_PROJECT.is_dir():
-        raise HTTPException(status_code=404, detail="Sample project not found")
-    report = analyze_project(SAMPLE_PROJECT, changed_files=["LoginActivity.java"])
-    report["sample"] = True
-    report["sample_note"] = ("Bundled CampusHub sample for offline demo only. "
-                             "Connect a public GitHub repo for real analysis.")
     return JSONResponse(report)
 
 
@@ -566,7 +651,7 @@ def get_analysis(analysis_id: int) -> dict:
     item = get_db().get_analysis(analysis_id)
     if not item:
         raise HTTPException(status_code=404,
-                            detail=f"Analysis {analysis_id} not found")
+                            detail="Analysis not found.")
     return item
 
 
@@ -574,7 +659,7 @@ def get_analysis(analysis_id: int) -> dict:
 def delete_analysis(analysis_id: int) -> dict:
     if not get_db().delete_analysis(analysis_id):
         raise HTTPException(status_code=404,
-                            detail=f"Analysis {analysis_id} not found")
+                            detail="Analysis not found.")
     return {"deleted": True, "analysis_id": analysis_id}
 
 

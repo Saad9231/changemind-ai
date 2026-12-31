@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS repos (
 CREATE TABLE IF NOT EXISTS analyses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     repo_id INTEGER REFERENCES repos(id) ON DELETE SET NULL,
-    source TEXT NOT NULL,               -- github | local | zip | sample
+    source TEXT NOT NULL,               -- github | local | zip
     repo_full_name TEXT NOT NULL DEFAULT '',
     branch TEXT NOT NULL DEFAULT '',
     commit_sha TEXT NOT NULL DEFAULT '',

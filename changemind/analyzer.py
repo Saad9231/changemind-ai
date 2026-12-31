@@ -16,6 +16,7 @@ from .java_parser import parse_java
 from .kotlin_parser import parse_kotlin
 from .models import AffectedFile, FileNode
 from .scoring import hybrid_risk, normalize_weights, risk_band
+from .errors import EMPTY_DIFF_MESSAGE, NO_ANDROID_SOURCES_MESSAGE
 from .semantic import SemanticEngine
 from .xml_parser import parse_xml
 
@@ -25,9 +26,6 @@ SKIP_DIRS = {".git", ".gradle", "build", ".idea", "node_modules",
 SCAN_SUFFIXES = {".java", ".kt", ".xml"}
 DEFAULT_MAX_SCAN_FILES = 8000
 DEFAULT_MAX_FILE_BYTES = 512_000
-EMPTY_DIFF_MESSAGE = (
-    "This commit changed no files (empty diff), so there is no blast radius."
-)
 
 
 def safe_extract_zip(zip_path: Path, destination: Path,
@@ -35,17 +33,31 @@ def safe_extract_zip(zip_path: Path, destination: Path,
     """Extract a ZIP with zip-slip + total-size protection. Returns root."""
     destination.mkdir(parents=True, exist_ok=True)
     root = destination.resolve()
-    with zipfile.ZipFile(zip_path) as archive:
+    try:
+        archive = zipfile.ZipFile(zip_path)
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, OSError) as exc:
+        raise ValueError(
+            "This file could not be read as a ZIP archive. "
+            "Please upload a valid ZIP file.") from exc
+    with archive:
         total = sum(info.file_size for info in archive.infolist())
         if total > max_total_bytes:
             raise ValueError(
-                f"ZIP expands to {total // (1024 * 1024)} MB, above the "
-                f"{max_total_bytes // (1024 * 1024)} MB limit.")
+                "This ZIP file is too large to analyze. "
+                f"Please upload a project under "
+                f"{max_total_bytes // (1024 * 1024)} MB.")
         for member in archive.infolist():
             target = (root / member.filename).resolve()
             if root != target and root not in target.parents:
-                raise ValueError(f"Unsafe path in ZIP: {member.filename}")
-            archive.extract(member, root)
+                raise ValueError(
+                    "This ZIP file contains an unsafe file path and "
+                    "cannot be processed.")
+            try:
+                archive.extract(member, root)
+            except (RuntimeError, zipfile.BadZipFile, OSError) as exc:
+                raise ValueError(
+                    "This ZIP file could not be extracted. It may be "
+                    "corrupted or password-protected.") from exc
     entries = [p for p in root.iterdir() if not p.name.startswith(".")]
     if len(entries) == 1 and entries[0].is_dir():
         return entries[0]
@@ -96,7 +108,8 @@ def scan_project(root: Path, max_files: int = DEFAULT_MAX_SCAN_FILES,
         else:
             nodes[rel] = parse_xml(rel, content)
         if progress and (index % 500 == 0 or index == len(candidates)):
-            progress("scan", f"Parsed {index}/{len(candidates)} source files…")
+            progress("scan",
+                     f"Scanning source files ({index} of {len(candidates)})…")
     return nodes, stats
 
 
@@ -149,7 +162,7 @@ def _empty_diff_report(project: Path, weights: dict | None,
     return {
         "tool": "ChangeMind AI",
         "version": __version__,
-        "project": str(project),
+        "project": project.name or "Project",
         "empty_diff": True,
         "message": EMPTY_DIFF_MESSAGE,
         "changed_files": [],
@@ -204,12 +217,13 @@ def analyze_project(project_path: str | Path,
     temp_dir: tempfile.TemporaryDirectory | None = None
     if project.suffix.lower() == ".zip":
         if not project.is_file():
-            raise FileNotFoundError(f"ZIP not found: {project}")
+            raise FileNotFoundError("The selected ZIP file could not be found.")
         temp_dir = tempfile.TemporaryDirectory(prefix="changemind-")
         root = safe_extract_zip(project, Path(temp_dir.name))
     else:
         if not project.is_dir():
-            raise FileNotFoundError(f"Project folder not found: {project}")
+            raise FileNotFoundError(
+                "The selected project folder could not be found.")
         root = project
 
     try:
@@ -228,15 +242,16 @@ def analyze_project(project_path: str | Path,
             if allow_empty_changed_files or commit or diff_range:
                 report("done", EMPTY_DIFF_MESSAGE)
                 return _empty_diff_report(project, weights, diff_summary)
-            raise ValueError("No changed files given. Use --changed, --diff or --commit.")
+            raise ValueError(
+                "Select at least one changed file, or choose a commit "
+                "to analyze.")
 
-        report("scan", "Scanning Java/Kotlin/XML sources…")
+        report("scan", "Scanning source files…")
         nodes, scan_stats = scan_project(
             root, max_files=max_scan_files, max_file_bytes=max_file_bytes,
             progress=progress)
         if not nodes:
-            raise ValueError(
-                "No .java/.kt/.xml files found. Is this an Android project?")
+            raise ValueError(NO_ANDROID_SOURCES_MESSAGE)
 
         changed, missing = _resolve_changed(requested, nodes)
         unscanned_changed: list[str] = []
@@ -255,21 +270,23 @@ def analyze_project(project_path: str | Path,
             changed.append(normalized)
         changed = sorted(set(changed))
         if not changed:
-            raise ValueError(f"Changed files not found in project: {missing}")
+            raise ValueError(
+                "The selected changed files could not be found in "
+                "this project.")
 
         report("graph", "Building dependency graph…")
         graph = DependencyGraph(nodes)
         structural = graph.structural_impact(changed)
 
-        report("semantic", "Computing semantic similarity (TF-IDF baseline)…")
+        report("semantic", "Analyzing code similarity…")
         semantic = SemanticEngine({p: n.content for p, n in nodes.items()})
 
-        report("history", "Reading Git co-change history…")
+        report("history", "Checking change history…")
         cochange = history_mod.cochange_counts(root, changed)
         max_cochange = max(cochange.values(), default=0)
         norm_weights = normalize_weights(weights)
 
-        report("scoring", "Ranking blast radius and regression tests…")
+        report("scoring", "Ranking affected files and regression tests…")
         affected: list[AffectedFile] = []
         for path, node in nodes.items():
             if path in changed:
@@ -349,10 +366,10 @@ def analyze_project(project_path: str | Path,
                        if e.source in graph_paths and e.target in graph_paths]
 
         notes = [
-            "Semantic score is a TF-IDF baseline, not a trained model "
-            "(CodeBERT embeddings are roadmap).",
-            "History score is 0 when no Git co-change history is available; "
-            "shallow clones limit history depth.",
+            "The similarity score uses a lightweight text-matching "
+            "baseline, not a trained model.",
+            "The history score is 0 when no earlier change history is "
+            "available for this repository.",
             "Suggested Gradle commands are shown for you to run; ChangeMind "
             "never executes code from analyzed repositories.",
         ]
@@ -375,7 +392,7 @@ def analyze_project(project_path: str | Path,
         return {
             "tool": "ChangeMind AI",
             "version": __version__,
-            "project": str(project),
+            "project": project.name or "Project",
             "empty_diff": False,
             "message": "",
             "changed_files": changed,
@@ -421,13 +438,14 @@ def graph_report(project_path: str | Path) -> dict:
         root = safe_extract_zip(project, Path(temp_dir.name))
     else:
         if not project.is_dir():
-            raise FileNotFoundError(f"Project folder not found: {project}")
+            raise FileNotFoundError(
+                "The selected project folder could not be found.")
         root = project
     try:
         nodes, _stats = scan_project(root)
         graph = DependencyGraph(nodes)
         return {
-            "project": str(project),
+            "project": project.name or "Project",
             "node_count": len(nodes),
             "edge_count": len(graph.edges),
             "nodes": [node.public() for node in nodes.values()],

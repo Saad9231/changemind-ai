@@ -91,9 +91,7 @@ select:focus,input:focus{border-color:var(--teal-dim)}
 .connect-row{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;position:relative;z-index:1}
 .connect-row input{flex:1;min-width:260px;padding:12px 15px;font-size:14.5px;border-radius:11px;font-family:var(--mono)}
 .connect-row .btn{padding:12px 22px;border-radius:11px;font-size:14.5px}
-.example-row{display:flex;gap:8px;align-items:center;margin-top:13px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-.chip{background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.3);color:#99f6e4;border-radius:99px;padding:4px 12px;font-family:var(--mono);font-size:12.5px;transition:all .15s}
-.chip:hover{background:rgba(45,212,191,.16)}
+.helper-row{display:flex;gap:8px;align-items:center;margin-top:13px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .step{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:17px}
 .step .num{width:27px;height:27px;border-radius:8px;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.35);color:var(--teal);display:grid;place-items:center;font-weight:700;font-size:13px;margin-bottom:10px}
@@ -241,9 +239,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
     <div class="side-foot">
       <div class="watch-card">
         <h4><span class="live-dot" id="side-live-dot"></span>Live Watch</h4>
-        <p class="small muted" id="side-watch-text" style="margin-top:6px">Connect a repo, then enable watch to auto-analyze new commits.</p>
+        <p class="small muted" id="side-watch-text" style="margin-top:6px">Connect a public Android repository to begin, then enable watch to auto-analyze new commits.</p>
       </div>
-      <p class="credit">ChangeMind AI v1.0.4<br>Muhammad Saad Iqbal · BSSE-5B</p>
+      <p class="credit">ChangeMind AI v1.0.4<br>Impact analysis for Android applications</p>
     </div>
   </aside>
 
@@ -261,16 +259,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
       <!-- CONNECT -->
       <section class="view active" id="view-connect">
         <div class="card hero">
-          <span class="badge teal">Real public repositories · No dummy data</span>
+          <span class="badge teal">Real public repositories</span>
           <h2 style="margin-top:14px">Know what a code change can break — <span class="accent">before it breaks.</span></h2>
           <p class="lead">Paste any public Android GitHub repository. ChangeMind clones it, reads real commits, builds the dependency graph, and predicts the blast radius with prioritized regression tests.</p>
           <form class="connect-row" id="connect-form">
-            <input type="text" id="repo-url" placeholder="https://github.com/owner/android-repo" autocomplete="off" spellcheck="false">
+            <input type="text" id="repo-url" placeholder="https://github.com/owner/repository" autocomplete="off" spellcheck="false">
             <button class="btn btn-primary" type="submit" id="connect-btn">Connect &amp; Analyze</button>
           </form>
-          <div class="example-row">Try a real one:
-            <button class="chip" type="button" id="example-chip">github.com/Saad9231/agrismart</button>
-            <span class="faint">Public repos only · code is read as text, never executed</span>
+          <div class="helper-row">
+            <span class="faint">Public repositories only · Code is read as text and never executed</span>
           </div>
           <div class="progress-box" id="connect-progress" style="margin-top:20px"></div>
         </div>
@@ -281,8 +278,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
           <div class="step"><div class="num">3</div><h3>Watch live</h3><p>Enable live watch and new commits on the branch are detected and auto-analyzed as they land.</p></div>
         </div>
 
-        <div class="section-head"><h2 style="font-size:16px">Connected repositories</h2><div class="spacer"></div>
-          <button class="btn btn-sm btn-ghost" id="sample-btn">Offline sample demo</button></div>
+        <div class="section-head"><h2 style="font-size:16px">Connected repositories</h2></div>
         <div id="recent-repos"><div class="skeleton"></div></div>
       </section>
 
@@ -330,7 +326,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
           <p class="small faint" id="watch-detail" style="margin-top:12px"></p>
         </div>
         <div class="card">
-          <h2>About &amp; honest limitations</h2>
+          <h2>About &amp; limitations</h2>
           <ul class="reasons">
             <li>Semantic score is a TF-IDF baseline, not a trained model. CodeBERT embeddings are roadmap.</li>
             <li>Java/Kotlin parsing is AST-lite: reflection and dependency injection can hide edges.</li>
@@ -353,15 +349,27 @@ const state={repo:null,report:null,view:"connect",weights:{structural:.5,semanti
   affectedFilter:"all",affectedSearch:"",affectedSort:"risk",selectedNode:null,
   graphScale:1,watchTimer:null,lastAnalysisId:null,connecting:false};
 
+const ERROR_FALLBACK="Something went wrong. Please try again.";
+function cleanError(input){
+  const raw=String((input&&input.message)||input||"");
+  const kept=raw.split(/\r?\n/).map(line=>line.trim()).filter(line=>
+    line&&!/fatal\s*:/i.test(line)&&!/[A-Za-z]:[\\/]/.test(line)&&
+    !line.includes("/home/")&&!line.includes("/Users/")&&
+    !line.includes(".git/")&&!line.includes("\\.git")&&
+    !/^cloning into\b/i.test(line)&&!/traceback/i.test(line)&&
+    !/^file\s+"/i.test(line)&&!/^at\s+\S+\s*\(/.test(line));
+  const text=kept.join(" ").replace(/\s+/g," ").trim();
+  return text?text.slice(0,300):ERROR_FALLBACK;
+}
 function toast(title,msg,error=false){
   const el=document.createElement("div");el.className="toast"+(error?" error":"");
-  el.innerHTML=`<b>${esc(title)}</b>${esc(msg)}`;$("#toasts").appendChild(el);
+  el.innerHTML=`<b>${esc(title)}</b>${esc(error?cleanError(msg):msg)}`;$("#toasts").appendChild(el);
   setTimeout(()=>{el.style.opacity="0";el.style.transition="opacity .3s";setTimeout(()=>el.remove(),320)},5200);
 }
 async function api(path,opts={}){
   const res=await fetch(path,{headers:{"Content-Type":"application/json"},...opts});
   let data=null;try{data=await res.json()}catch(e){}
-  if(!res.ok)throw new Error((data&&(data.detail||data.error))||("Request failed ("+res.status+")"));
+  if(!res.ok)throw new Error(cleanError((data&&(data.detail||data.error))||("Request failed ("+res.status+")")));
   return data;
 }
 function bandOf(risk){return risk>=.45?"High":risk>=.22?"Medium":"Low"}
@@ -380,13 +388,13 @@ $("#nav").addEventListener("click",e=>{const b=e.target.closest("button[data-vie
 
 function emptyState(title,msg){
   return `<div class="card empty"><div class="big">${esc(title)}</div><p>${esc(msg)}</p>
-  <button class="btn btn-primary" style="margin-top:16px" onclick="showView('connect')">Connect a public repo</button></div>`;
+  <button class="btn btn-primary" style="margin-top:16px" onclick="showView('connect')">Connect a public repository</button></div>`;
 }
 function renderEmptyViews(){
-  $("#overview-body").innerHTML=emptyState("No repository yet","Connect a public Android GitHub repo and its real commits will appear here.");
-  $("#graph-body").innerHTML=emptyState("No blast radius yet","Run an analysis and the interactive dependency graph will appear here.");
-  $("#affected-body").innerHTML=emptyState("No affected files yet","Affected Java, Kotlin and XML files with risk scores will appear here.");
-  $("#tests-body").innerHTML=emptyState("No test queue yet","Prioritized regression tests with Gradle commands will appear here.");
+  $("#overview-body").innerHTML=emptyState("No repository connected","Connect a public Android repository to begin.");
+  $("#graph-body").innerHTML=emptyState("No impact graph yet","Connect a public Android repository and run an analysis to see the dependency graph.");
+  $("#affected-body").innerHTML=emptyState("No affected files yet","Connect a public Android repository and run an analysis to see affected files ranked by risk.");
+  $("#tests-body").innerHTML=emptyState("No regression tests yet","Connect a public Android repository and run an analysis to see prioritized regression tests.");
 }
 
 /* ---------- progress (SSE) ---------- */
@@ -409,7 +417,7 @@ function progressUI(box){
     },
     fail(message){
       const el=document.createElement("div");el.className="stage";
-      el.style.color="var(--red)";el.innerHTML=`<span class="dot" style="border-color:var(--red)">!</span><span>${esc(message)}</span>`;
+      el.style.color="var(--red)";el.innerHTML=`<span class="dot" style="border-color:var(--red)">!</span><span>${esc(cleanError(message))}</span>`;
       box.appendChild(el);
     }
   };
@@ -420,7 +428,7 @@ function sse(url,{onProgress,onResult,onError}){
     let data;try{data=JSON.parse(ev.data)}catch(e){return}
     if(data.type==="progress")onProgress&&onProgress(data.stage,data.message);
     else if(data.type==="result"){src.close();onResult&&onResult(data.data)}
-    else if(data.type==="error"){src.close();onError&&onError(new Error(data.message))}
+    else if(data.type==="error"){src.close();onError&&onError(new Error(cleanError(data.message)))}
   };
   src.onerror=()=>{src.close();onError&&onError(new Error("Connection to backend lost. Is uvicorn still running?"))};
   return src;
@@ -433,7 +441,7 @@ async function loadRecentRepos(){
     const {repos}=await api("/api/repos");
     if(!repos.length){
       box.innerHTML=`<div class="card empty"><div class="big">No repositories connected yet</div>
-      <p>Your connected public repos will be saved here with their analysis history.</p></div>`;return;
+      <p>Connect a public Android repository to begin. Connected repositories and their analysis history will appear here.</p></div>`;return;
     }
     box.innerHTML=`<div class="repo-grid">${repos.map(r=>`
       <button class="repo-card" data-repo-id="${r.id}">
@@ -445,7 +453,7 @@ async function loadRecentRepos(){
         <div class="meta"><span>Updated ${esc(timeAgo(r.updated_at))}</span></div>
       </button>`).join("")}</div>`;
     $$("[data-repo-id]",box).forEach(el=>el.addEventListener("click",()=>openRepo(+el.dataset.repoId)));
-  }catch(err){box.innerHTML=`<div class="notice">${esc(err.message)}</div>`}
+  }catch(err){box.innerHTML=`<div class="notice">${esc(cleanError(err.message))}</div>`}
 }
 
 function setRepo(repo){
@@ -498,20 +506,9 @@ function connect(url){
   });
 }
 $("#connect-form").addEventListener("submit",e=>{e.preventDefault();connect($("#repo-url").value)});
-$("#example-chip").addEventListener("click",()=>{
-  $("#repo-url").value="https://github.com/Saad9231/agrismart";
-  connect($("#repo-url").value);
-});
-$("#sample-btn").addEventListener("click",async()=>{
-  try{
-    const report=await api("/api/sample-report");
-    state.repo=null;setReport(report);showView("overview");
-    toast("Offline sample loaded","Bundled CampusHub demo only — connect a public repo for real data.");
-  }catch(err){toast("Sample failed",err.message,true)}
-});
 
 function analyzeCommit(sha,existingUI,done){
-  if(!state.repo){toast("No repo connected","Connect a public repo first.",true);done&&done();return}
+  if(!state.repo){toast("No repository connected","Connect a public Android repository to begin.",true);done&&done();return}
   const ui=existingUI||progressUI($("#connect-progress"));
   if(!existingUI){showView("connect");ui.stage("prepare","Preparing analysis…")}
   const params=new URLSearchParams();
@@ -519,7 +516,7 @@ function analyzeCommit(sha,existingUI,done){
   sse(`/api/repos/${state.repo.id}/analyze/stream?${params}`,{
     onProgress:(s,m)=>ui.stage(s,m),
     onResult:report=>{
-      ui.finish("Analysis complete — real commit data.");
+      ui.finish("Analysis complete.");
       setReport(report);
       toast("Analysis complete",
         `${report.summary.affected_files} affected files, ${report.summary.high_risk} high risk, ${report.summary.tests_to_run_first} tests to run first.`);
@@ -596,8 +593,6 @@ function renderOverview(){
         <span><b style="color:var(--text)">${repo.stats.xml_files}</b> XML</span>
         <span><b style="color:var(--text)">${repo.stats.test_files}</b> test files</span></div>`:""}
     </div>`;
-  }else if(report&&report.sample){
-    html+=`<div class="notice teal"><div><b>Offline sample demo.</b> This is the bundled CampusHub project, not a real repository. Connect a public GitHub repo for real analysis.</div></div>`;
   }
   if(report&&s){
     html+=`<div class="stat-grid">
@@ -654,7 +649,7 @@ function renderOverview(){
         <button class="btn btn-sm analyze" data-analyze-sha="${esc(c.sha)}">Analyze</button>
       </div>`).join("")}</div></div>`;
   }
-  box.innerHTML=html||emptyState("Nothing here yet","Connect a repo to begin.");
+  box.innerHTML=html||emptyState("No repository connected","Connect a public Android repository to begin.");
   $$("[data-analyze-sha]",box).forEach(b=>b.addEventListener("click",()=>analyzeCommit(b.dataset.analyzeSha)));
 }
 
@@ -667,7 +662,7 @@ function nodeColor(n){
 }
 function renderGraph(){
   const box=$("#graph-body"),report=state.report;
-  if(!report||!report.graph){box.innerHTML=emptyState("No blast radius yet","Run an analysis and the interactive dependency graph will appear here.");return}
+  if(!report||!report.graph){box.innerHTML=emptyState("No impact graph yet","Connect a public Android repository and run an analysis to see the dependency graph.");return}
   if(emptyDiffMessage(report)||!report.graph.nodes.length){box.innerHTML=emptyState("No blast radius for this commit",emptyDiffMessage(report)||"This analysis has no graph nodes to show.");return}
   const nodes=report.graph.nodes,edges=report.graph.edges;
   const W=920,H=600,cx=W/2,cy=H/2;
@@ -756,7 +751,7 @@ function inspectorHtml(){
 /* ---------- affected files ---------- */
 function renderAffected(){
   const box=$("#affected-body"),report=state.report;
-  if(!report){box.innerHTML=emptyState("No affected files yet","Affected Java, Kotlin and XML files with risk scores will appear here.");return}
+  if(!report){box.innerHTML=emptyState("No affected files yet","Connect a public Android repository and run an analysis to see affected files ranked by risk.");return}
   if(emptyDiffMessage(report)){box.innerHTML=emptyState("No affected files",emptyDiffMessage(report));return}
   let rows=[...report.affected];
   const q=state.affectedSearch.toLowerCase();
@@ -805,7 +800,7 @@ function renderAffected(){
 /* ---------- regression tests ---------- */
 function renderTests(){
   const box=$("#tests-body"),report=state.report;
-  if(!report){box.innerHTML=emptyState("No test queue yet","Prioritized regression tests with Gradle commands will appear here.");return}
+  if(!report){box.innerHTML=emptyState("No regression tests yet","Connect a public Android repository and run an analysis to see prioritized regression tests.");return}
   if(emptyDiffMessage(report)){box.innerHTML=emptyState("No tests to run first",emptyDiffMessage(report));return}
   const tests=report.prioritized_tests||[];
   box.innerHTML=`
@@ -844,7 +839,7 @@ async function loadHistory(){
     const {analyses}=await api("/api/analyses?limit=60");
     if(!analyses.length){
       box.innerHTML=`<div class="card empty"><div class="big">No analyses yet</div>
-      <p>Every real repo analysis is saved here so you can reopen it later.</p></div>`;return;
+      <p>Connect a public Android repository to begin. Completed analyses are saved here so you can reopen them later.</p></div>`;return;
     }
     box.innerHTML=analyses.map(a=>`
       <div style="display:flex;gap:10px;align-items:stretch">
@@ -874,7 +869,7 @@ async function loadHistory(){
         loadHistory();toast("Deleted","Analysis removed from history.");
       }catch(err){toast("Delete failed",err.message,true)}
     }));
-  }catch(err){box.innerHTML=`<div class="notice">${esc(err.message)}</div>`}
+  }catch(err){box.innerHTML=`<div class="notice">${esc(cleanError(err.message))}</div>`}
 }
 $("#history-refresh").addEventListener("click",loadHistory);
 
@@ -935,12 +930,12 @@ function updateWatchUI(watch){
   if(watch){
     if(watch.last_checked_at)detail.push("Last checked "+timeAgo(watch.last_checked_at));
     if(watch.latest_sha)detail.push("Latest head "+String(watch.latest_sha).slice(0,10));
-    if(watch.error)detail.push("Last error: "+watch.error);
+    if(watch.error)detail.push("Last error: "+cleanError(watch.error));
   }
   $("#watch-detail").textContent=detail.join(" · ");
   $("#side-watch-text").textContent=enabled
     ?`Watching ${repo.full_name} — new commits auto-analyze. ${detail.join(" · ")}`
-    :"Connect a repo, then enable watch to auto-analyze new commits.";
+    :"Connect a public Android repository to begin, then enable watch to auto-analyze new commits.";
   if(enabled)startWatchPolling();else stopWatchPolling();
 }
 function startWatchPolling(){
@@ -964,7 +959,7 @@ function stopWatchPolling(){
   if(state.watchTimer){clearInterval(state.watchTimer);state.watchTimer=null}
 }
 async function setWatch(enabled){
-  if(!state.repo){toast("No repo connected","Connect a public repo before enabling watch.",true);
+  if(!state.repo){toast("No repository connected","Connect a public Android repository before enabling watch.",true);
     $("#watch-toggle").checked=false;return}
   try{
     const {repo,watch}=await api(`/api/repos/${state.repo.id}/watch`,{
@@ -980,7 +975,7 @@ $("#watch-toggle").addEventListener("change",e=>setWatch(e.target.checked));
 $("#watch-interval").addEventListener("change",()=>{
   if(state.repo&&state.repo.watch_enabled)setWatch(true)});
 $("#watch-check-now").addEventListener("click",async()=>{
-  if(!state.repo){toast("No repo connected","Connect a public repo first.",true);return}
+  if(!state.repo){toast("No repository connected","Connect a public Android repository to begin.",true);return}
   try{
     const {result,watch}=await api(`/api/repos/${state.repo.id}/watch/check-now`,{method:"POST"});
     updateWatchUI(watch);

@@ -1,14 +1,24 @@
 """Git history signals: changed files from diff/commit, co-change counts."""
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 from collections import Counter
 from pathlib import Path
 
+from .errors import (ANALYSIS_FAILED_MESSAGE, classify_git_failure)
+
+log = logging.getLogger("changemind.history")
+
 
 class GitError(RuntimeError):
-    pass
+    """Clean user copy plus internal diagnostic detail (log-only)."""
+
+    def __init__(self, message: str, detail: str = ""):
+        super().__init__(message)
+        self.user_message = message
+        self.detail = detail
 
 
 def _git(project: Path, *args: str) -> str:
@@ -18,9 +28,21 @@ def _git(project: Path, *args: str) -> str:
             ["git", "-C", str(project), *args],
             capture_output=True, text=True, timeout=60, env=env)
     except FileNotFoundError as exc:
-        raise GitError("git executable not found on PATH") from exc
+        log.error("git executable unavailable: %s", exc)
+        raise GitError(
+            "Git is not available on the server. Please install Git "
+            "and try again.", detail=str(exc)) from exc
+    except subprocess.TimeoutExpired as exc:
+        log.warning("git history command timed out: %s", args)
+        raise GitError(ANALYSIS_FAILED_MESSAGE,
+                       detail=f"timed out: {args}") from exc
     if result.returncode != 0:
-        raise GitError(result.stderr.strip() or f"git {' '.join(args)} failed")
+        detail = result.stderr.strip()
+        _kind, message, _status = classify_git_failure(detail)
+        if _kind == "generic":
+            message = ANALYSIS_FAILED_MESSAGE
+        log.warning("git history command failed: %s | %s", args, detail)
+        raise GitError(message, detail=detail)
     return result.stdout
 
 
@@ -33,7 +55,8 @@ def is_git_repo(project: Path) -> bool:
 
 def changed_files_for_diff(project: Path, diff_range: str) -> tuple[list[str], str]:
     if not is_git_repo(project):
-        raise GitError(f"{project} is not a Git repository; --diff needs a repo")
+        raise GitError("This project is not a Git repository, so "
+                       "change-range analysis is unavailable.")
     names = _git(project, "diff", "--name-only", diff_range).splitlines()
     diff_text = _git(project, "diff", "--stat", diff_range)
     return [n.strip() for n in names if n.strip()], diff_text
@@ -42,7 +65,8 @@ def changed_files_for_diff(project: Path, diff_range: str) -> tuple[list[str], s
 def changed_files_for_commit(project: Path, sha: str) -> tuple[list[str], str]:
     """Changed files vs first parent; merge and root commits handled."""
     if not is_git_repo(project):
-        raise GitError(f"{project} is not a Git repository; --commit needs a repo")
+        raise GitError("This project is not a Git repository, so "
+                       "commit analysis is unavailable.")
     parents = _git(project, "rev-list", "--parents", "-n", "1", sha).split()[1:]
     if parents:
         names = _git(project, "diff", "--name-only", parents[0], sha).splitlines()

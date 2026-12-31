@@ -1,10 +1,8 @@
 """Live-watch: polling-based near-real-time monitoring of public repos.
 
-Honest scope note: without a GitHub App + webhooks (roadmap), instant push
-notification is not possible for arbitrary public repos. Watch mode polls
-`git ls-remote` for the branch head (cheap, no clone traffic); when the
-head SHA changes it fetches and auto-analyzes the new commit. Default
-interval 30s, configurable per repo.
+Watch mode periodically checks the watched branch for a new head
+commit; when one appears it updates the local copy and analyzes the
+new commit automatically. Default interval 30s, configurable per repo.
 """
 from __future__ import annotations
 
@@ -12,6 +10,9 @@ import logging
 import threading
 import time
 from datetime import datetime, timezone
+
+from .errors import (ANALYSIS_FAILED_MESSAGE, NETWORK_MESSAGE,
+                     user_message_for_exception)
 
 log = logging.getLogger("changemind.watch")
 
@@ -45,12 +46,14 @@ class WatchManager:
                        "branch": branch})
         try:
             remote_sha = self.ls_remote_fn(repo["clone_url"], branch)
-        except Exception as exc:  # network/git errors must not kill watcher
-            status.update({"last_checked_at": _now(), "error": str(exc)})
+        except Exception as exc:  # a failed check must not kill the watcher
+            message = user_message_for_exception(exc, NETWORK_MESSAGE)
+            status.update({"last_checked_at": _now(), "error": message})
             self.db.update_repo_state(repo_id, last_checked_at=_now())
             log.warning("watch check failed for %s/%s: %s",
-                        repo.get("owner"), repo.get("repo"), exc)
-            return {"repo_id": repo_id, "changed": False, "error": str(exc)}
+                        repo.get("owner"), repo.get("repo"),
+                        getattr(exc, "detail", "") or exc)
+            return {"repo_id": repo_id, "changed": False, "error": message}
 
         status.update({"last_checked_at": _now(), "latest_sha": remote_sha,
                        "error": None})
@@ -62,10 +65,12 @@ class WatchManager:
             try:
                 analysis_id = self.on_new_commit(repo, remote_sha)
             except Exception as exc:
-                status.update({"error": f"auto-analysis failed: {exc}"})
+                message = user_message_for_exception(
+                    exc, ANALYSIS_FAILED_MESSAGE)
+                status.update({"error": message})
                 log.exception("auto-analysis failed for repo %s", repo_id)
                 return {"repo_id": repo_id, "changed": True,
-                        "new_sha": remote_sha, "error": str(exc)}
+                        "new_sha": remote_sha, "error": message}
             self.db.update_repo_state(repo_id, last_seen_sha=remote_sha,
                                       head_sha=remote_sha)
             status.update({"last_event_at": _now(), "last_event_sha": remote_sha,
@@ -87,7 +92,7 @@ class WatchManager:
             "last_checked_at": base.get("last_checked_at")
                                or repo.get("last_checked_at"),
             "latest_sha": base.get("latest_sha") or repo.get("last_seen_sha"),
-            "mode": "polling (git ls-remote); webhooks need GitHub App — roadmap",
+            "mode": "Checking for new commits automatically.",
         })
         return base
 

@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 
 from .analyzer import analyze_project, graph_report
+from .errors import (ANALYSIS_FAILED_MESSAGE, GENERIC_FAILED_MESSAGE,
+                     user_message_for_exception)
 from .evaluate import evaluate_file
 from .history import GitError
 
@@ -84,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.output:
                 Path(args.output).write_text(
                     json.dumps(report, indent=2), encoding="utf-8")
-                print(f"Report written to {args.output}")
+                print("Report written.")
             if args.format == "json":
                 print(json.dumps(report, indent=2))
             else:
@@ -94,14 +96,28 @@ def main(argv: list[str] | None = None) -> int:
             text = json.dumps(report, indent=2)
             if args.output:
                 Path(args.output).write_text(text, encoding="utf-8")
-                print(f"Graph written to {args.output} "
-                      f"({report['node_count']} nodes, {report['edge_count']} edges)")
+                print(f"Graph written ({report['node_count']} nodes, "
+                      f"{report['edge_count']} edges).")
             else:
                 print(text)
         elif args.command == "evaluate":
-            print(json.dumps(evaluate_file(args.labels), indent=2))
+            try:
+                result = evaluate_file(args.labels)
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                raise ValueError(
+                    "That labels file is not valid JSON. "
+                    "Check the file and try again.") from exc
+            print(json.dumps(result, indent=2))
     except (FileNotFoundError, ValueError, GitError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+        print("Error: " + user_message_for_exception(
+            exc, ANALYSIS_FAILED_MESSAGE), file=sys.stderr)
+        return 2
+    except OSError:
+        print("Error: The selected file could not be read or written. "
+              "Check the path and try again.", file=sys.stderr)
+        return 2
+    except Exception:  # never show a traceback or internal detail
+        print("Error: " + GENERIC_FAILED_MESSAGE, file=sys.stderr)
         return 2
     return 0
 

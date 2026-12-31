@@ -19,6 +19,7 @@ Security model (v1.0.4):
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 import shutil
@@ -31,6 +32,11 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .config import Settings
+from .errors import (NETWORK_MESSAGE, PREPARE_FAILED_MESSAGE,
+                     REPOSITORY_OPERATION_FAILED_MESSAGE,
+                     classify_git_failure)
+
+log = logging.getLogger("changemind.repos")
 
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 _BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
@@ -38,11 +44,20 @@ _SHA_RE = re.compile(r"^[0-9a-fA-F]{4,40}$")
 
 
 class RepoError(RuntimeError):
-    """User-facing repository error with an HTTP-ish status hint."""
+    """Repository error carrying clean user copy plus internal detail.
 
-    def __init__(self, message: str, status: int = 400):
+    ``message`` is safe to show to users. ``detail`` holds raw internal
+    diagnostics for server-side logging and cache-recovery decisions
+    only; it must never be returned in a response.
+    """
+
+    def __init__(self, message: str, status: int = 400,
+                 detail: str = "", kind: str = "invalid"):
         super().__init__(message)
+        self.user_message = message
         self.status = status
+        self.detail = detail
+        self.kind = kind
 
 
 @dataclass(frozen=True)
@@ -70,47 +85,49 @@ class RepoRef:
 def parse_github_url(raw: str) -> RepoRef:
     """Validate a public GitHub repo URL. Raises RepoError on anything else."""
     if not raw or not isinstance(raw, str):
-        raise RepoError("Repository URL is required.")
+        raise RepoError("Enter a public GitHub repository URL.")
     url = raw.strip()
     parsed = urlparse(url)
     if parsed.scheme != "https":
         raise RepoError(
-            "Only https://github.com/<owner>/<repo> URLs are supported. "
-            "SSH, git:// and file:// URLs are rejected.")
+            "That URL is not valid. Use a public GitHub repository URL "
+            "like https://github.com/owner/repository.")
     if parsed.hostname not in ("github.com", "www.github.com"):
         raise RepoError(
-            f"Host '{parsed.hostname or ''}' is not allowed. "
-            "This version connects public GitHub repositories only.")
+            "That URL is not a GitHub repository URL. Use a public "
+            "GitHub repository URL like "
+            "https://github.com/owner/repository.")
     if parsed.username or parsed.password:
-        raise RepoError("URLs with embedded credentials are rejected.")
+        raise RepoError("Remove the credentials from the repository URL and try again.")
     if parsed.port:
-        raise RepoError("URLs with an explicit port are rejected.")
+        raise RepoError("Remove the port number from the repository URL and try again.")
     if parsed.query or parsed.fragment:
-        raise RepoError("Remove query parameters / fragments from the repo URL.")
+        raise RepoError("Remove any query parameters from the repository URL and try again.")
     parts = [p for p in parsed.path.split("/") if p]
     if len(parts) != 2:
         raise RepoError(
-            "URL must look like https://github.com/<owner>/<repo> "
-            "(no /tree/... or other extra paths).")
+            "That URL is not valid. Use the repository home page URL, "
+            "like https://github.com/owner/repository.")
     owner, repo = parts
     if repo.endswith(".git"):
         repo = repo[:-4]
     for label, value in (("owner", owner), ("repository", repo)):
         if value in (".", "..") or not _NAME_RE.match(value):
-            raise RepoError(f"Invalid {label} name in URL: {value!r}")
+            raise RepoError(f"That {label} name in the URL is not valid. "
+                            "Check the repository URL and try again.")
     return RepoRef(owner=owner, repo=repo)
 
 
 def validate_branch(branch: str) -> str:
     if (not branch or not _BRANCH_RE.match(branch) or ".." in branch
             or branch.endswith("/") or "//" in branch or branch.endswith(".lock")):
-        raise RepoError(f"Invalid branch name: {branch!r}")
+        raise RepoError("That branch name is not valid.")
     return branch
 
 
 def validate_sha(sha: str) -> str:
     if not sha or not _SHA_RE.match(sha.strip()):
-        raise RepoError(f"Invalid commit SHA: {sha!r}")
+        raise RepoError("That commit reference is not valid.")
     return sha.strip()
 
 
@@ -124,28 +141,33 @@ def _git_env() -> dict:
 
 def git_run(args: list[str], cwd: Path | None = None,
             timeout: int = 60) -> str:
-    """Run git without a shell. Raises RepoError with git's message."""
+    """Run git without a shell.
+
+    Failures raise RepoError with professional user copy; the raw tool
+    output is kept in ``RepoError.detail`` and the server log only.
+    """
     try:
         result = subprocess.run(
             ["git", *args], cwd=str(cwd) if cwd else None,
             capture_output=True, text=True, timeout=timeout, env=_git_env())
     except FileNotFoundError as exc:
-        raise RepoError("git executable not found on PATH. Install Git first.",
-                        status=500) from exc
+        log.error("git executable unavailable: %s", exc)
+        raise RepoError(
+            "Git is not available on the server. Please install Git "
+            "and try again.", status=500, detail=str(exc),
+            kind="unavailable") from exc
     except subprocess.TimeoutExpired as exc:
-        raise RepoError(f"git {' '.join(args[:2])} timed out after {timeout}s.",
-                        status=504) from exc
+        log.warning("git command timed out after %ss: %s", timeout, args)
+        remote = any(arg in args for arg in ("clone", "fetch", "ls-remote"))
+        raise RepoError(
+            NETWORK_MESSAGE if remote else REPOSITORY_OPERATION_FAILED_MESSAGE,
+            status=504, detail=f"timed out after {timeout}s: {args}",
+            kind="network" if remote else "generic") from exc
     if result.returncode != 0:
-        message = (result.stderr or result.stdout).strip()
-        lowered = message.lower()
-        if ("authentication failed" in lowered or "could not read username" in lowered
-                or "repository not found" in lowered or "not found" in lowered
-                and "remote" in lowered):
-            raise RepoError(
-                "Repository not found or not public. This version supports "
-                "public GitHub repositories only; private repos need the "
-                "GitHub App integration (roadmap).", status=404)
-        raise RepoError(message or f"git {' '.join(args)} failed.", status=502)
+        detail = (result.stderr or result.stdout).strip()
+        kind, message, status = classify_git_failure(detail)
+        log.warning("git command failed (%s): %s | %s", kind, args, detail)
+        raise RepoError(message, status=status, detail=detail, kind=kind)
     return result.stdout
 
 
@@ -161,13 +183,12 @@ def _tracked_file_count(path: Path, settings: Settings) -> int:
 def clone_args(clone_url: str, dest: Path, settings: Settings) -> list[str]:
     """git clone arguments.
 
-    Deliberately NO `-c core.hooksPath=...` here: newer Git for Windows
-    clone protection rejects an active core.hooksPath propagated into the
-    new local repository config ("fatal: active `core.hooksPath` found in
-    the local repository config ... disallowed by default"). Instead we
-    clone with --no-checkout (nothing is checked out, so no checkout hook
-    can run) and harden the clone's local config immediately afterwards
-    via _harden_hooks(), before any checkout/fetch/reset.
+    Deliberately no hooks-path override here: newer Git for Windows
+    clone protection rejects one propagated into the new local
+    repository config. Instead we clone with --no-checkout (nothing is
+    checked out, so no checkout hook can run) and harden the clone's
+    local config immediately afterwards via _harden_hooks(), before
+    any checkout, fetch, or reset.
     """
     return ["clone", "--depth", str(settings.clone_depth),
             "--no-single-branch", "--no-tags", "--no-checkout",
@@ -185,11 +206,10 @@ def _harden_hooks(path: Path, settings: Settings) -> None:
             timeout=settings.git_timeout_s)
 
 
-# Lock files git leaves behind when a clone/fetch/checkout is interrupted
-# (or when a data folder is copied while git was mid-operation). A stale
-# lock makes every later update fail with e.g. "Unable to create
-# '.../.git/shallow.lock': File exists. Another git process seems to be
-# running in this repository".
+# Internal marker files git can leave behind when a clone, fetch, or
+# checkout is interrupted (or when a data folder is copied while git was
+# mid-operation). A stale marker makes every later update fail, so the
+# known names are cleared from managed cache clones before retrying.
 _STALE_LOCK_NAMES = ("shallow.lock", "index.lock", "config.lock",
                      "packed-refs.lock", "HEAD.lock")
 
@@ -240,23 +260,26 @@ def _clear_stale_locks(dest: Path, settings: Settings) -> int:
 
 
 def _is_lock_error(exc: RepoError) -> bool:
-    message = str(exc).lower()
+    message = (exc.detail or str(exc)).lower()
     return ".lock" in message and (
         "file exists" in message or "unable to create" in message
         or "another git process" in message)
 
 
 def _looks_corrupt(exc: RepoError) -> bool:
-    """Cache-clone corruption worth a fresh re-clone (not network/auth)."""
-    message = str(exc).lower()
-    if any(s in message for s in ("could not resolve host",
-                                  "unable to access", "connection",
-                                  "timed out", "authentication",
-                                  "not found or not public")):
+    """Cache-clone corruption worth a fresh re-clone (not network/auth).
+
+    Decisions use the internal diagnostic detail, never the user copy.
+    """
+    if _is_lock_error(exc):
+        return True
+    if exc.kind in ("network", "not_found", "branch_or_commit",
+                    "empty", "unavailable", "invalid"):
         return False
+    message = (exc.detail or str(exc)).lower()
     return _is_lock_error(exc) or any(
         s in message for s in ("not a git repository", "bad object",
-                               "corrupt", "invalid ref", "fatal: unable",
+                               "corrupt", "invalid ref", "unable to",
                                "does not appear to be a git repository",
                                "not in a git directory",
                                "destination path", "already exists and is "
@@ -267,12 +290,11 @@ def _looks_corrupt(exc: RepoError) -> bool:
 def _rmtree_force_writable(func, path, _exc) -> None:
     """shutil.rmtree error handler: make read-only files deletable.
 
-    Git pack files under .git are read-only, and on Windows deleting
-    them fails with PermissionError — which is how a leftover cache
-    folder used to survive cleanup and then break the next clone with
-    "destination path ... already exists and is not an empty
-    directory". chmod the entry (and its parent) writable and retry.
-    Symlinks are unlinked, never chmodded through to their target.
+    Some files in a cached clone are read-only, and on Windows
+    deleting them can fail — which is how a leftover cache folder used
+    to survive cleanup and then break the next connection. Make the
+    entry (and its parent) writable and retry. Symlinks are unlinked,
+    never followed to their target.
     """
     if os.path.islink(path):
         os.unlink(path)
@@ -352,15 +374,12 @@ def _prepare_fresh_dest(dest: Path, settings: Settings, report) -> Path:
     for suffix in range(2, 100):
         candidate = dest.with_name(f"{dest.name}__{suffix}")
         if not os.path.lexists(candidate):
-            report("clone", f"Could not clear leftover cache folder "
-                            f"{dest.name}; cloning into {candidate.name} "
-                            "instead…")
+            report("prepare", "Preparing repository…")
             return candidate
         if _remove_cache_tree(candidate, settings):
             return candidate
     candidate = dest.with_name(f"{dest.name}__{int(time.time())}")
-    report("clone", f"Could not clear leftover cache folder {dest.name}; "
-                    f"cloning into {candidate.name} instead…")
+    report("prepare", "Preparing repository…")
     return candidate
 
 
@@ -372,8 +391,7 @@ def _fresh_clone(ref: RepoRef, settings: Settings, dest: Path,
     unique sibling if a leftover folder could not be removed.
     """
     dest = _prepare_fresh_dest(dest, settings, report)
-    report("clone", f"Cloning public repo {ref.full_name} "
-                    f"(depth {settings.clone_depth})…")
+    report("fetch", "Fetching repository…")
     try:
         git_run(clone_args(ref.clone_url, dest, settings),
                 timeout=settings.clone_timeout_s)
@@ -381,6 +399,10 @@ def _fresh_clone(ref: RepoRef, settings: Settings, dest: Path,
         # check out the requested/default branch (origin/HEAD exists
         # even with --no-checkout).
         _harden_hooks(dest, settings)
+        if branch is None and not list_branches(dest, settings):
+            raise RepoError(
+                "This repository appears to be empty, so there is "
+                "nothing to analyze yet.", status=422, kind="empty")
         target = branch or default_branch(dest, settings)
         checkout_branch(dest, target, settings)
     except RepoError:
@@ -401,52 +423,85 @@ def _update_cached(ref: RepoRef, settings: Settings, dest: Path,
     checkout_branch(dest, target, settings)
 
 
+def _prepare_failure(exc: RepoError) -> RepoError:
+    """Keep specific classified copy; hide cache/clone internals."""
+    if exc.kind in ("not_found", "network", "branch_or_commit", "empty",
+                    "unavailable", "invalid", "too_large"):
+        return exc
+    log.warning("repository preparation failed: %s", exc.detail or exc)
+    return RepoError(PREPARE_FAILED_MESSAGE, status=502,
+                     detail=exc.detail or str(exc), kind="cache")
+
+
 def clone_or_update(ref: RepoRef, settings: Settings,
-                    branch: str | None = None, progress=None) -> Path:
-    """Clone (depth-limited) or fetch+reset an existing cached clone."""
+                    branch: str | None = None, progress=None,
+                    cached_path: Path | None = None) -> Path:
+    """Fetch and update the cached clone, cloning only when needed.
+
+    Reconnecting an already-connected repository reuses its local copy
+    (including a fallback sibling directory from an earlier recovery)
+    and updates it in place instead of cloning again. Stale internal
+    markers, leftover folders, and read-only files are recovered
+    automatically; only clean, professional messages reach the user.
+    """
     def report(stage: str, message: str) -> None:
         if progress:
             progress(stage, message)
 
     settings.ensure_dirs()
     dest = repo_path(settings, ref)
+    if cached_path is not None:
+        cached = Path(cached_path)
+        if (cached / ".git").is_dir() and _is_managed_cache(cached, settings):
+            dest = cached
     if branch:
         validate_branch(branch)
 
-    if (dest / ".git").is_dir() and _is_managed_cache(dest, settings):
-        report("fetch", f"Updating cached clone of {ref.full_name}…")
-        try:
-            _update_cached(ref, settings, dest, branch)
-        except RepoError as exc:
-            if _is_lock_error(exc):
-                # A lock appeared/was missed (e.g. refs lock created by
-                # the fetch itself): clean stale locks and retry once.
-                _clear_stale_locks(dest, settings)
-                try:
-                    _update_cached(ref, settings, dest, branch)
-                    exc = None
-                except RepoError as retry_exc:
-                    exc = retry_exc
-            if exc is not None:
-                if not _looks_corrupt(exc):
-                    raise exc
-                # The cache is only a disposable copy of a public repo:
-                # if it is corrupt/unusable, drop it and clone fresh.
-                report("clone", "Cached clone was unusable "
-                                f"({exc}); re-cloning {ref.full_name} fresh…")
-                dest = _fresh_clone(ref, settings, dest, branch, report)
-    else:
-        dest = _fresh_clone(ref, settings, dest, branch, report)
+    try:
+        if (dest / ".git").is_dir() and _is_managed_cache(dest, settings):
+            report("fetch", "Updating local copy…")
+            try:
+                _update_cached(ref, settings, dest, branch)
+            except RepoError as exc:
+                if _is_lock_error(exc):
+                    # A stale marker appeared or was missed during the
+                    # update itself: clean up and retry once.
+                    _clear_stale_locks(dest, settings)
+                    try:
+                        _update_cached(ref, settings, dest, branch)
+                        exc = None
+                    except RepoError as retry_exc:
+                        exc = retry_exc
+                if exc is not None:
+                    if not _looks_corrupt(exc):
+                        raise exc
+                    # The cache is only a disposable copy of a public
+                    # repository: if it is unusable, replace it with a
+                    # fresh copy instead of failing the connection.
+                    log.warning("cached clone unusable, fetching a fresh "
+                                "copy: %s", exc.detail or exc)
+                    report("fetch", "Fetching repository…")
+                    dest = _fresh_clone(ref, settings, dest, branch, report)
+        else:
+            dest = _fresh_clone(ref, settings, dest, branch, report)
 
-    report("verify", "Checking repository size and file tree…")
-    count = _tracked_file_count(dest, settings)
+        report("verify", "Checking repository…")
+        count = _tracked_file_count(dest, settings)
+    except RepoError as exc:
+        raise _prepare_failure(exc) from exc
     if count > settings.max_repo_files:
         raise RepoError(
-            f"Repository has {count} tracked files, above the "
-            f"{settings.max_repo_files} limit for this version. "
-            "Try a smaller Android project repo.", status=413)
-    report("ready", f"{ref.full_name} ready ({count} tracked files).")
+            f"This repository has {count:,} files, which is above the "
+            f"{settings.max_repo_files:,}-file limit for this version. "
+            "Try a smaller Android project repository.", status=413,
+            kind="too_large")
+    report("ready", "Repository ready.")
     return dest
+
+
+def remove_cached_clone(path: Path, settings: Settings) -> bool:
+    """Remove a managed cache clone (read-only files included)."""
+    return _remove_cache_tree(Path(path), settings)
 
 
 def default_branch(path: Path, settings: Settings) -> str:
