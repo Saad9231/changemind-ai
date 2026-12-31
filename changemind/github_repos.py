@@ -14,8 +14,11 @@ Security model (v1.0.4):
   cloned repository can never run. (Passing -c core.hooksPath to
   `git clone` itself is rejected by newer Git for Windows clone
   protection, so the hardening happens immediately after cloning.)
-- Private repositories are not supported in this version; they fail fast
-  with a clear message. Private access needs a GitHub App (roadmap).
+- Private repositories work when a GitHub App is configured (see
+  docs/github-app-setup.md): a short-lived installation token is used
+  for clone/fetch only, is redacted from every log line and error, and
+  the cached clone's remote URL is reset to the clean public URL so
+  the token is never persisted on disk.
 """
 from __future__ import annotations
 
@@ -139,6 +142,18 @@ def _git_env() -> dict:
     return env
 
 
+_TOKEN_IN_URL_RE = re.compile(r"(x-access-token:)[^@\s]+(@)")
+
+
+def redact_secrets(text: str) -> str:
+    """Strip embedded credentials (installation tokens) from text."""
+    return _TOKEN_IN_URL_RE.sub(r"\1***\2", text or "")
+
+
+def _redacted_args(args: list[str]) -> list[str]:
+    return [redact_secrets(a) for a in args]
+
+
 def git_run(args: list[str], cwd: Path | None = None,
             timeout: int = 60) -> str:
     """Run git without a shell.
@@ -157,22 +172,43 @@ def git_run(args: list[str], cwd: Path | None = None,
             "and try again.", status=500, detail=str(exc),
             kind="unavailable") from exc
     except subprocess.TimeoutExpired as exc:
-        log.warning("git command timed out after %ss: %s", timeout, args)
+        log.warning("git command timed out after %ss: %s", timeout,
+                    _redacted_args(args))
         remote = any(arg in args for arg in ("clone", "fetch", "ls-remote"))
         raise RepoError(
             NETWORK_MESSAGE if remote else REPOSITORY_OPERATION_FAILED_MESSAGE,
             status=504, detail=f"timed out after {timeout}s: {args}",
             kind="network" if remote else "generic") from exc
     if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip()
+        detail = redact_secrets((result.stderr or result.stdout).strip())
         kind, message, status = classify_git_failure(detail)
-        log.warning("git command failed (%s): %s | %s", kind, args, detail)
+        log.warning("git command failed (%s): %s | %s", kind,
+                    _redacted_args(args), detail)
         raise RepoError(message, status=status, detail=detail, kind=kind)
     return result.stdout
 
 
 def repo_path(settings: Settings, ref: RepoRef) -> Path:
     return settings.repos_dir / ref.slug
+
+
+def authenticated_clone_url(ref: RepoRef, access_token: str) -> str:
+    """Clone URL carrying a short-lived installation token.
+
+    For the git invocation only: never stored in the database, never
+    logged (git_run redacts it), and the clone's origin URL is reset
+    to the clean URL immediately after clone/fetch.
+    """
+    return (f"https://x-access-token:{access_token}"
+            f"@github.com/{ref.owner}/{ref.repo}.git")
+
+
+def _reset_remote_url(path: Path, ref: RepoRef, settings: Settings) -> None:
+    try:
+        git_run(["-C", str(path), "remote", "set-url", "origin",
+                 ref.clone_url], timeout=settings.git_timeout_s)
+    except RepoError:
+        log.warning("could not reset remote URL for cached clone")
 
 
 def _tracked_file_count(path: Path, settings: Settings) -> int:
@@ -384,7 +420,8 @@ def _prepare_fresh_dest(dest: Path, settings: Settings, report) -> Path:
 
 
 def _fresh_clone(ref: RepoRef, settings: Settings, dest: Path,
-                 branch: str | None, report) -> Path:
+                 branch: str | None, report,
+                 access_token: str | None = None) -> Path:
     """Clone fresh, clearing any leftover cache folder first.
 
     Returns the path actually cloned into — normally dest, but a
@@ -393,8 +430,12 @@ def _fresh_clone(ref: RepoRef, settings: Settings, dest: Path,
     dest = _prepare_fresh_dest(dest, settings, report)
     report("fetch", "Fetching repository…")
     try:
-        git_run(clone_args(ref.clone_url, dest, settings),
+        clone_url = (authenticated_clone_url(ref, access_token)
+                     if access_token else ref.clone_url)
+        git_run(clone_args(clone_url, dest, settings),
                 timeout=settings.clone_timeout_s)
+        if access_token:
+            _reset_remote_url(dest, ref, settings)
         # Before ANY checkout: disable hooks in the new clone, then
         # check out the requested/default branch (origin/HEAD exists
         # even with --no-checkout).
@@ -412,13 +453,20 @@ def _fresh_clone(ref: RepoRef, settings: Settings, dest: Path,
 
 
 def _update_cached(ref: RepoRef, settings: Settings, dest: Path,
-                   branch: str | None) -> None:
+                   branch: str | None,
+                   access_token: str | None = None) -> None:
     _clear_stale_locks(dest, settings)
     _harden_hooks(dest, settings)
-    git_run(["-C", str(dest), "fetch", "--depth", str(settings.clone_depth),
-             "--no-tags", "origin",
-             "+refs/heads/*:refs/remotes/origin/*"],
-            timeout=settings.clone_timeout_s)
+    remote = (authenticated_clone_url(ref, access_token)
+              if access_token else "origin")
+    try:
+        git_run(["-C", str(dest), "fetch", "--depth",
+                 str(settings.clone_depth), "--no-tags", remote,
+                 "+refs/heads/*:refs/remotes/origin/*"],
+                timeout=settings.clone_timeout_s)
+    finally:
+        if access_token:
+            _reset_remote_url(dest, ref, settings)
     target = branch or default_branch(dest, settings)
     checkout_branch(dest, target, settings)
 
@@ -435,7 +483,8 @@ def _prepare_failure(exc: RepoError) -> RepoError:
 
 def clone_or_update(ref: RepoRef, settings: Settings,
                     branch: str | None = None, progress=None,
-                    cached_path: Path | None = None) -> Path:
+                    cached_path: Path | None = None,
+                    access_token: str | None = None) -> Path:
     """Fetch and update the cached clone, cloning only when needed.
 
     Reconnecting an already-connected repository reuses its local copy
@@ -461,14 +510,16 @@ def clone_or_update(ref: RepoRef, settings: Settings,
         if (dest / ".git").is_dir() and _is_managed_cache(dest, settings):
             report("fetch", "Updating local copy…")
             try:
-                _update_cached(ref, settings, dest, branch)
+                _update_cached(ref, settings, dest, branch,
+                               access_token=access_token)
             except RepoError as exc:
                 if _is_lock_error(exc):
                     # A stale marker appeared or was missed during the
                     # update itself: clean up and retry once.
                     _clear_stale_locks(dest, settings)
                     try:
-                        _update_cached(ref, settings, dest, branch)
+                        _update_cached(ref, settings, dest, branch,
+                               access_token=access_token)
                         exc = None
                     except RepoError as retry_exc:
                         exc = retry_exc
@@ -481,9 +532,11 @@ def clone_or_update(ref: RepoRef, settings: Settings,
                     log.warning("cached clone unusable, fetching a fresh "
                                 "copy: %s", exc.detail or exc)
                     report("fetch", "Fetching repository…")
-                    dest = _fresh_clone(ref, settings, dest, branch, report)
+                    dest = _fresh_clone(ref, settings, dest, branch, report,
+                                 access_token=access_token)
         else:
-            dest = _fresh_clone(ref, settings, dest, branch, report)
+            dest = _fresh_clone(ref, settings, dest, branch, report,
+                                 access_token=access_token)
 
         report("verify", "Checking repository…")
         count = _tracked_file_count(dest, settings)
@@ -555,10 +608,15 @@ def head_sha(path: Path, settings: Settings, ref: str = "HEAD") -> str:
                    timeout=settings.git_timeout_s).strip()
 
 
-def ls_remote_head(clone_url: str, branch: str, settings: Settings) -> str | None:
+def ls_remote_head(clone_url: str, branch: str, settings: Settings,
+                   access_token: str | None = None) -> str | None:
     """Remote branch head SHA without fetching (watch-mode polling)."""
     validate_branch(branch)
-    out = git_run(["ls-remote", clone_url, f"refs/heads/{branch}"],
+    url = clone_url
+    if access_token and url.startswith("https://github.com/"):
+        url = ("https://x-access-token:" + access_token + "@"
+               + url[len("https://"):])
+    out = git_run(["ls-remote", url, f"refs/heads/{branch}"],
                   timeout=settings.git_timeout_s)
     for line in out.splitlines():
         parts = line.split()

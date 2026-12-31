@@ -30,6 +30,18 @@ and analyzed automatically.
 - **Real public repositories** — connect any public Android
   repository on GitHub by URL; branches, commits and diffs come from
   real Git data
+- **Private repositories and webhooks** — with your own GitHub App
+  configured (see `docs/github-app-setup.md`), private repositories
+  connect with short-lived installation tokens, and push / pull
+  request webhooks trigger analysis automatically, with an optional
+  impact comment on the pull request
+- **Upload your own files** — analyze a project ZIP, a whole folder,
+  or selected Java/Kotlin/XML files directly, without GitHub; pick
+  the changed files and get the same report
+- **PDF reports** — download a professional multi-page PDF for any
+  analysis: executive summary, ranked affected files with score
+  breakdowns and reasons, regression test queue, methodology and
+  the published evaluation benchmark
 - **Java, Kotlin and XML parsing** — activities, fragments,
   repositories, services, layouts, resources, manifest declarations
   and tests
@@ -44,7 +56,12 @@ and analyzed automatically.
 - **Regression test prioritization** — the tests most likely to be
   affected, ordered first, with copyable Gradle commands
 - **Live Watch** — new commits on a watched branch are detected by
-  polling and analyzed automatically
+  polling and analyzed automatically; with a GitHub App configured,
+  webhooks make this instant
+- **Optional CodeBERT semantics** — swap the built-in TF-IDF
+  similarity for trained code embeddings with one setting; the
+  default install stays light and any failure falls back to TF-IDF
+  automatically
 - **Private session history** — connected repositories and past
   reports belong to your browser session only; another person opening
   the dashboard sees a fresh, empty workspace, never your history
@@ -72,13 +89,21 @@ and analyzed automatically.
    - **Structural** — weighted dependency-graph distance from the
      changed files
    - **Semantic** — TF-IDF cosine similarity between the changed
-     code and the candidate file; a lightweight baseline, not a
-     trained embedding model
+     code and the candidate file by default; optionally CodeBERT
+     code embeddings (see Configuration)
    - **History** — Git co-change frequency: how often the candidate
      file changed in the same commits as the changed files
 5. The dashboard presents the blast radius, the affected files with
    reasons, and the prioritized regression tests. With Live Watch
    enabled, step 3 repeats automatically for each new commit.
+6. Download the **PDF report** from the Overview or History view to
+   share the full analysis.
+
+The same analysis also runs on **uploaded files**: upload a project
+ZIP, folder or source files, select the changed files, and the
+report, graph, test queue, PDF and history work exactly as for a
+connected repository. Uploaded projects have no Git history, so
+their history score is 0.
 
 ```mermaid
 flowchart LR
@@ -147,8 +172,38 @@ dependencies and starts the server.
    timeline; reopen earlier reports from **History**.
 5. Enable **Live Watch** to have new commits on the current branch
    analyzed automatically as they land.
-6. Adjust the structural / semantic / history weights in
-   **Settings** to re-rank the current report immediately.
+6. Select **Download PDF Report** on the Overview (or **PDF** next
+   to any History entry) for a shareable multi-page report.
+7. Adjust the structural / semantic / history weights in
+   **Settings** to re-rank the current report immediately. Settings
+   also shows the active semantic backend and the GitHub App status.
+
+### Upload your own project
+
+In **Analyze your own files** on the Connect view, choose a project
+ZIP, a project folder, or individual Java/Kotlin/XML files, then
+**Upload & choose changed files**. ChangeMind lists the detected
+source files; tick the ones you changed and select **Analyze
+selected files**. Limits: 100 MB per upload, 5,000 files. Uploaded
+code is read as text only — never executed — and is stored under
+your session until you clear history.
+
+### Private repositories and webhooks (GitHub App)
+
+Private repositories and instant webhook analysis are implemented
+and switch on when you configure your own GitHub App — full
+step-by-step instructions are in
+[docs/github-app-setup.md](docs/github-app-setup.md). In short:
+create a GitHub App with Contents/Metadata read-only permission
+(plus Pull requests read & write if you want impact comments),
+subscribe to Push and Pull request events, install it on your
+repositories, download its private key outside this project, and
+set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY_PATH` and
+`GITHUB_WEBHOOK_SECRET` before starting the server. Then tick
+**This is a private repository** when connecting. Webhooks need a
+public HTTPS URL (a tunnel such as cloudflared or ngrok for local
+use). Installation tokens are short-lived, kept in memory only, and
+never stored or shown.
 
 ### Command line
 
@@ -156,7 +211,8 @@ The analyzer also runs without the server, using only the Python
 standard library:
 
 ```bash
-python -m changemind analyze --project path/to/android-project --changed LoginActivity.java
+python -m changemind analyze --project path/to/android-project --changed LoginActivity.java --pdf impact-report.pdf
+python -m changemind analyze --project path/to/android-project --changed LoginActivity.java --semantic codebert
 python -m changemind analyze --project path/to/android-project --commit HEAD
 python -m changemind analyze --project path/to/android-project --diff HEAD~1..HEAD --format json --output report.json
 python -m changemind graph --project path/to/android-project
@@ -178,6 +234,33 @@ can copy to `.env` or set in your shell:
 | `CHANGEMIND_MAX_SCAN_FILES` | Maximum source files scanned |
 | `CHANGEMIND_MAX_FILE_BYTES` | Maximum size of a single scanned file |
 | `CHANGEMIND_WATCH_POLL_SECONDS` | Live Watch polling interval |
+| `CHANGEMIND_SEMANTIC` | Semantic backend: `tfidf` (default) or `codebert` |
+| `CHANGEMIND_CODEBERT_MODEL` | Embedding model when CodeBERT is enabled |
+| `CHANGEMIND_MAX_UPLOAD_BYTES` | Maximum upload size in bytes |
+| `CHANGEMIND_MAX_UPLOAD_FILES` | Maximum files per upload |
+| `GITHUB_APP_ID` | GitHub App id for private repositories / webhooks |
+| `GITHUB_APP_PRIVATE_KEY_PATH` | Path to the GitHub App private key (keep outside the project) |
+| `GITHUB_WEBHOOK_SECRET` | Webhook signing secret |
+| `GITHUB_APP_INSTALLATION_ID` | Optional fixed installation id |
+| `CHANGEMIND_PR_COMMENTS` | Set to `true` to post impact comments on pull requests |
+
+**CodeBERT semantics (optional):** the default TF-IDF backend needs
+no extra install. To use trained code embeddings instead:
+
+```bash
+pip install -r requirements-optional.txt   # sentence-transformers + torch (large download)
+CHANGEMIND_SEMANTIC=codebert python -m uvicorn changemind.api:app --port 8000
+```
+
+The default model is
+`flax-sentence-embeddings/st-codesearch-distilroberta-base`, a
+sentence-transformers model trained for code search; the first
+analysis downloads it (a few hundred MB) and embeddings are cached
+under the data directory. If the optional packages or model are
+unavailable, analysis falls back to TF-IDF automatically and the
+report labels which backend was used. The published evaluation
+benchmark was measured with TF-IDF; CodeBERT has not been
+benchmarked here yet, so no accuracy improvement is claimed.
 
 Analysis history is stored in a local SQLite database under the
 data directory, created automatically on first run. The data
@@ -196,7 +279,10 @@ and user accounts remain future work.
 
 ```
 changemind/
-  api.py            FastAPI backend, progress streaming, Live Watch wiring
+  api.py            FastAPI backend, uploads, PDF, webhooks, Live Watch
+  pdf_report.py     Professional PDF report generation
+  uploads.py        Safe upload storage and validation
+  github_app.py     GitHub App auth, webhooks, PR comments
   analyzer.py       Scan, graph construction, hybrid ranking, report
   github_repos.py   URL validation, fetch/cache, branches, commits, diffs
   watch.py          Polling-based Live Watch manager
@@ -208,7 +294,7 @@ changemind/
   kotlin_parser.py  Kotlin source parser
   xml_parser.py     Layout, manifest and resource parser
   graph.py          Dependency graph and structural impact
-  semantic.py       TF-IDF semantic similarity
+  semantic.py       TF-IDF baseline and optional CodeBERT embeddings
   history.py        Git diffs and co-change history
   scoring.py        Hybrid weights and risk bands
   evaluate.py       Precision@k, Recall@k, MRR and F1 metrics
@@ -219,15 +305,26 @@ frontend/
 docs/
   evaluation.md     Benchmark methodology, results and limitations
   evaluation-results.json  Machine-readable benchmark results
+  github-app-setup.md     Private repositories and webhook setup
+requirements-optional.txt  Optional CodeBERT dependencies
 run.ps1 / run.sh    One-command setup and start scripts
 ```
 
 ## Security
 
-- **Public GitHub repositories only.** Only
+- **GitHub repositories only.** Only
   `https://github.com/<owner>/<repository>` URLs are accepted;
   other hosts, SSH and file URLs, embedded credentials, ports,
-  query strings and extra path segments are rejected.
+  query strings and extra path segments are rejected. Private
+  repositories are fetched with short-lived GitHub App installation
+  tokens that are never stored, logged or shown; the cached clone's
+  remote URL never contains a token.
+- **Webhook signatures are verified** with HMAC SHA-256 before any
+  event is processed, and duplicate deliveries are ignored.
+- **Uploads are contained.** Size and file-count limits, path
+  traversal and symlink entries are rejected, files are stored
+  under your session in the data directory, and clearing history
+  deletes them.
 - **Repository code is never executed.** Source files are read and
   parsed as text. Suggested Gradle test commands are displayed for
   you to run in your own checkout or CI; ChangeMind does not run
@@ -277,26 +374,33 @@ The `evaluate` command also scores a labels file you provide
 
 ## Limitations
 
-- Semantic similarity uses TF-IDF rather than trained code
-  embeddings.
+- Semantic similarity uses TF-IDF by default; the optional CodeBERT
+  backend is implemented but has not been benchmarked here yet, so
+  the published metrics reflect TF-IDF.
 - The parsers are lightweight; reflection,
   dependency-injection frameworks and generated code can hide
   dependency edges. Kotlin and Compose support is based on type
   references rather than full composition analysis.
 - Co-change history is bounded by the configured fetch depth.
-- Public GitHub repositories only; private repositories and
-  webhooks are not supported in this version.
+- Private repositories and webhooks require your own GitHub App
+  setup and, for webhooks, a public HTTPS URL; they are not active
+  in a default local install.
+- Uploaded projects have no Git history, so their history score
+  is 0.
 - Suggested test commands are never executed by ChangeMind.
 
 ## Roadmap
 
+Implemented in v1.0.4: PDF reports, upload-your-own-files
+analysis, private repositories and push / pull request webhooks
+through a GitHub App (requires your own App setup), and optional
+CodeBERT semantic embeddings.
+
 Planned directions, not part of the current release:
 
-- Private repository support through a read-only GitHub App
-- Webhook-based instant analysis on push and pull request events
-- Trained code embeddings (for example CodeBERT) for the semantic
-  score
-- CI integration with pull-request impact comments and checks
+- Benchmarking the CodeBERT backend against the TF-IDF baseline
+- CI checks (status checks on pull requests)
+- User accounts on top of session-private history
 - Deeper Kotlin / Jetpack Compose analysis
 
 ## Troubleshooting
@@ -327,6 +431,15 @@ before submitting.
 
 ### v1.0.4
 
+- PDF report for every analysis, downloadable from the dashboard
+  and the command line.
+- Analyze your own files: upload a project ZIP, folder or source
+  files and pick the changed files.
+- Private repositories and push / pull request webhooks through a
+  GitHub App, with optional pull-request impact comments (see
+  `docs/github-app-setup.md`).
+- Optional CodeBERT semantic backend with automatic TF-IDF
+  fallback; TF-IDF remains the default.
 - Evaluation harness and benchmark on 129 real commits from four
   public Android repositories, with baselines, weight tuning and a
   dashboard Evaluation view with graphs (see `docs/evaluation.md`).

@@ -35,6 +35,7 @@ CREATE TABLE {name} (
     watch_interval_s INTEGER NOT NULL DEFAULT 30,
     last_checked_at TEXT,
     last_seen_sha TEXT NOT NULL DEFAULT '',
+    is_private INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     UNIQUE(session_id, owner, repo)
@@ -58,6 +59,22 @@ CREATE TABLE IF NOT EXISTS analyses (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_analyses_repo ON analyses(repo_id, id DESC);
+CREATE TABLE IF NOT EXISTS uploads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    local_path TEXT NOT NULL,
+    file_count INTEGER NOT NULL DEFAULT 0,
+    source_file_count INTEGER NOT NULL DEFAULT 0,
+    total_bytes INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS webhook_deliveries (
+    delivery_id TEXT PRIMARY KEY,
+    event TEXT NOT NULL DEFAULT '',
+    repo_full_name TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
 """)
 
 _LOCK = threading.Lock()
@@ -92,6 +109,10 @@ class Database:
             conn.execute("ALTER TABLE analyses ADD COLUMN session_id TEXT")
         if "session_id" not in self._columns(conn, "repos"):
             conn.execute("ALTER TABLE repos ADD COLUMN session_id TEXT")
+        if "is_private" not in self._columns(conn, "repos"):
+            conn.execute(
+                "ALTER TABLE repos ADD COLUMN is_private"
+                " INTEGER NOT NULL DEFAULT 0")
         legacy_unique = False
         for index in conn.execute("PRAGMA index_list(repos)"):
             if not index[2]:  # not unique
@@ -129,24 +150,27 @@ class Database:
     # -- repos -------------------------------------------------------------
     def upsert_repo(self, owner: str, repo: str, html_url: str, clone_url: str,
                     local_path: str, default_branch: str, current_branch: str,
-                    head_sha: str, session_id: str | None = None) -> dict:
+                    head_sha: str, session_id: str | None = None,
+                    is_private: bool = False) -> dict:
         now = _now()
         with _LOCK, self._connect() as conn:
             conn.execute(
                 """INSERT INTO repos (session_id, owner, repo, html_url,
                        clone_url, local_path, default_branch, current_branch,
-                       head_sha, watch_branch, last_seen_sha, created_at,
-                       updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                       head_sha, watch_branch, last_seen_sha, is_private,
+                       created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT(session_id, owner, repo) DO UPDATE SET
                        html_url=excluded.html_url, clone_url=excluded.clone_url,
                        local_path=excluded.local_path,
                        default_branch=excluded.default_branch,
                        current_branch=excluded.current_branch,
-                       head_sha=excluded.head_sha, updated_at=excluded.updated_at""",
+                       head_sha=excluded.head_sha,
+                       is_private=excluded.is_private,
+                       updated_at=excluded.updated_at""",
                 (session_id, owner, repo, html_url, clone_url, local_path,
                  default_branch, current_branch, head_sha, current_branch,
-                 head_sha, now, now))
+                 head_sha, 1 if is_private else 0, now, now))
             conn.commit()
         return self.get_repo_by_name(owner, repo, session_id=session_id)
 
@@ -207,7 +231,7 @@ class Database:
     def update_repo_state(self, repo_id: int, **fields) -> dict | None:
         allowed = {"current_branch", "head_sha", "watch_enabled", "watch_branch",
                    "watch_interval_s", "last_checked_at", "last_seen_sha",
-                   "default_branch", "local_path"}
+                   "default_branch", "local_path", "is_private"}
         updates = {k: v for k, v in fields.items() if k in allowed}
         if not updates:
             return self.get_repo(repo_id)
@@ -319,5 +343,78 @@ class Database:
             repos = conn.execute(
                 "DELETE FROM repos WHERE session_id = ?",
                 (session_id,)).rowcount
+            uploads = conn.execute(
+                "DELETE FROM uploads WHERE session_id = ?",
+                (session_id,)).rowcount
             conn.commit()
-        return {"repos_removed": repos, "analyses_removed": analyses}
+        return {"repos_removed": repos, "analyses_removed": analyses,
+                "uploads_removed": uploads}
+
+
+    # -- uploads -----------------------------------------------------------
+    def save_upload(self, session_id: str, name: str, local_path: str,
+                    file_count: int, source_file_count: int,
+                    total_bytes: int) -> dict:
+        with _LOCK, self._connect() as conn:
+            cursor = conn.execute(
+                """INSERT INTO uploads (session_id, name, local_path,
+                       file_count, source_file_count, total_bytes, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (session_id, name, local_path, file_count,
+                 source_file_count, total_bytes, _now()))
+            conn.commit()
+            upload_id = int(cursor.lastrowid)
+        return self.get_upload(upload_id, session_id=session_id)
+
+    def get_upload(self, upload_id: int,
+                   session_id: str | None = None) -> dict | None:
+        query = "SELECT * FROM uploads WHERE id = ?"
+        params: list = [upload_id]
+        if session_id is not None:
+            query += " AND session_id = ?"
+            params.append(session_id)
+        with self._connect() as conn:
+            row = conn.execute(query, params).fetchone()
+        return dict(row) if row else None
+
+    def list_uploads(self, session_id: str) -> list[dict]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM uploads WHERE session_id = ?"
+                " ORDER BY id DESC", (session_id,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def delete_upload(self, upload_id: int, session_id: str) -> bool:
+        with _LOCK, self._connect() as conn:
+            cursor = conn.execute(
+                "DELETE FROM uploads WHERE id = ? AND session_id = ?",
+                (upload_id, session_id))
+            conn.commit()
+            return cursor.rowcount > 0
+
+    # -- webhooks ----------------------------------------------------------
+    def record_webhook_delivery(self, delivery_id: str, event: str,
+                                repo_full_name: str) -> bool:
+        """True if this delivery is new; False if already processed."""
+        if not delivery_id:
+            return True
+        with _LOCK, self._connect() as conn:
+            cursor = conn.execute(
+                "INSERT OR IGNORE INTO webhook_deliveries"
+                " (delivery_id, event, repo_full_name, created_at)"
+                " VALUES (?, ?, ?, ?)",
+                (delivery_id, event, repo_full_name, _now()))
+            conn.commit()
+            return cursor.rowcount > 0
+
+    def find_repos_by_full_name(self, owner: str, repo: str) -> list[dict]:
+        """Internal: every session entry for a repo (webhook fan-out).
+
+        Webhook analyses are saved under each entry's own session, so
+        session privacy is preserved.
+        """
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM repos WHERE owner = ? AND repo = ?"
+                " AND session_id IS NOT NULL", (owner, repo)).fetchall()
+        return [dict(r) for r in rows]

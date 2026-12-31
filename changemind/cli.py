@@ -59,6 +59,12 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--weight-structural", type=float)
     analyze.add_argument("--weight-semantic", type=float)
     analyze.add_argument("--weight-history", type=float)
+    analyze.add_argument("--semantic", choices=["tfidf", "codebert"],
+                         default=None,
+                         help="Semantic backend (default: tfidf, or "
+                              "CHANGEMIND_SEMANTIC)")
+    analyze.add_argument("--pdf",
+                         help="Also write a PDF report to this file")
 
     graph = sub.add_parser("graph", help="Dump dependency graph as JSON")
     graph.add_argument("--project", required=True)
@@ -94,9 +100,19 @@ def main(argv: list[str] | None = None) -> int:
                 weights["semantic"] = args.weight_semantic
             if args.weight_history is not None:
                 weights["history"] = args.weight_history
+            from .config import load_settings
+            settings = load_settings()
             report = analyze_project(
                 args.project, changed_files=args.changed, weights=weights,
-                top=args.top, diff_range=args.diff, commit=args.commit)
+                top=args.top, diff_range=args.diff, commit=args.commit,
+                semantic_backend=(args.semantic
+                                  or settings.semantic_backend),
+                semantic_model=settings.semantic_model or None,
+                embedding_cache_dir=settings.embedding_cache_dir)
+            if args.pdf:
+                from .pdf_report import build_pdf_report
+                Path(args.pdf).write_bytes(build_pdf_report(report))
+                print("PDF report written.")
             if args.output:
                 Path(args.output).write_text(
                     json.dumps(report, indent=2), encoding="utf-8")

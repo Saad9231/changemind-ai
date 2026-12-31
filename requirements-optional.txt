@@ -1,0 +1,20 @@
+# Optional dependencies for the CodeBERT semantic backend.
+#
+# ChangeMind works fully without these: the default TF-IDF similarity is
+# built in, and if CodeBERT is selected but these packages are missing the
+# analysis automatically falls back to TF-IDF. Install only if you want
+# CodeBERT code embeddings:
+#
+#     pip install -r requirements-optional.txt
+#
+# Note: torch is a large download (hundreds of MB). The CPU wheel is
+# enough for ChangeMind; no GPU is needed. To avoid pulling a much larger
+# CUDA build, install the CPU wheel first, then this file:
+#
+#     pip install torch --index-url https://download.pytorch.org/whl/cpu
+#     pip install -r requirements-optional.txt
+#
+# The first CodeBERT analysis also downloads the embedding model itself
+# (a few hundred MB) from Hugging Face; after that it is cached locally.
+sentence-transformers>=2.7,<6.0
+torch>=2.2,<3.0

@@ -227,6 +227,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
   .hero{padding:24px 20px}.hero h2{font-size:22px}
   .slider-row{grid-template-columns:105px 1fr 46px}
 }
+
+.upload-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
+.upload-option{border:1px dashed rgba(148,163,184,.35);border-radius:var(--radius-sm);padding:14px;background:rgba(148,163,184,.04)}
+.upload-option h3{font-size:14px;margin-bottom:5px}
+.file-checks{max-height:280px;overflow:auto;border:1px solid rgba(148,163,184,.18);border-radius:var(--radius-sm);padding:8px;margin-top:12px}
+.file-checks label{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:8px;font-size:12.5px;cursor:pointer;word-break:break-all}
+.file-checks label:hover{background:rgba(148,163,184,.07)}
+.check-row{display:flex;gap:9px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -253,7 +261,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
     <div class="side-foot">
       <div class="watch-card">
         <h4><span class="live-dot" id="side-live-dot"></span>Live Watch</h4>
-        <p class="small muted" id="side-watch-text" style="margin-top:6px">Connect a public Android repository to begin, then enable watch to auto-analyze new commits.</p>
+        <p class="small muted" id="side-watch-text" style="margin-top:6px">Connect a repository or upload a project to begin, then enable watch to auto-analyze new commits.</p>
       </div>
       <p class="credit">ChangeMind AI v1.0.4<br>Impact analysis for Android applications</p>
     </div>
@@ -280,8 +288,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
             <input type="text" id="repo-url" placeholder="https://github.com/owner/repository" autocomplete="off" spellcheck="false">
             <button class="btn btn-primary" type="submit" id="connect-btn">Connect &amp; Analyze</button>
           </form>
+          <label class="check-row"><input type="checkbox" id="repo-private">
+            <span>Private repository (needs a configured GitHub App — see Settings)</span></label>
           <div class="helper-row">
-            <span class="faint">Public repositories only · Code is read as text and never executed</span>
+            <span class="faint">Code is read as text and never executed · History stays private to this browser session</span>
           </div>
           <div class="progress-box" id="connect-progress" style="margin-top:20px"></div>
         </div>
@@ -290,6 +300,29 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
           <div class="step"><div class="num">1</div><h3>Connect</h3><p>Depth-limited clone of the public repo, cached locally. Branches, commits and file tree come from real Git data.</p></div>
           <div class="step"><div class="num">2</div><h3>Analyze a commit</h3><p>Structural graph + semantic similarity + co-change history rank every affected Java, Kotlin and XML file with reasons.</p></div>
           <div class="step"><div class="num">3</div><h3>Watch live</h3><p>Enable live watch and new commits on the branch are detected and auto-analyzed as they land.</p></div>
+        </div>
+
+        <div class="card">
+          <h2>Analyze your own files</h2>
+          <p class="muted small" style="margin-top:5px">Upload an Android project ZIP, a project folder, or loose source files.
+          Files stay in this browser session, are read as text only, and are never executed.
+          <span id="upload-limits"></span></p>
+          <div class="upload-grid">
+            <div class="upload-option"><h3>Project ZIP</h3>
+              <p class="muted small">A zipped Android project folder.</p>
+              <input type="file" id="upload-zip" accept=".zip" style="margin-top:10px;max-width:100%"></div>
+            <div class="upload-option"><h3>Project folder</h3>
+              <p class="muted small">Pick the whole project folder from your computer.</p>
+              <input type="file" id="upload-folder" webkitdirectory directory multiple style="margin-top:10px;max-width:100%"></div>
+            <div class="upload-option"><h3>Source files</h3>
+              <p class="muted small">Java, Kotlin and XML files, multiple allowed.</p>
+              <input type="file" id="upload-files" multiple accept=".java,.kt,.xml" style="margin-top:10px;max-width:100%"></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-primary" id="upload-btn">Upload project</button>
+            <span class="muted small" id="upload-status"></span>
+          </div>
+          <div id="upload-picker"></div>
         </div>
 
         <div class="section-head"><h2 style="font-size:16px">Connected repositories</h2></div>
@@ -335,8 +368,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
           </div>
         </div>
         <div class="card">
+          <h2>Semantic similarity backend</h2>
+          <div id="semantic-status" class="muted small" style="margin-top:8px">Loading…</div>
+        </div>
+        <div class="card">
+          <h2>GitHub App — private repos &amp; webhooks</h2>
+          <div id="github-app-status" class="muted small" style="margin-top:8px">Loading…</div>
+        </div>
+        <div class="card">
           <h2>Live watch</h2>
-          <p class="muted small" style="margin-top:5px">Polling-based near-real-time for public repos: the backend checks the branch head with <span class="mono">git ls-remote</span> and auto-analyzes new commits. Instant webhooks need a GitHub App — that is on the roadmap, and this UI will not pretend otherwise.</p>
+          <p class="muted small" style="margin-top:5px">Polling-based near-real-time: the backend checks the branch head and auto-analyzes new commits. With a GitHub App configured, push and pull-request webhooks trigger instant analysis instead (see the GitHub App card above).</p>
           <div style="display:flex;gap:16px;align-items:center;margin-top:16px;flex-wrap:wrap">
             <label class="toggle"><input type="checkbox" id="watch-toggle"><span class="track"></span></label>
             <span id="watch-state-text">Watch is off</span>
@@ -350,10 +391,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
         <div class="card">
           <h2>About &amp; limitations</h2>
           <ul class="reasons">
-            <li>Semantic score is a TF-IDF baseline, not a trained model. CodeBERT embeddings are roadmap.</li>
+            <li>Semantic score uses TF-IDF by default; CodeBERT embeddings are optional (see the semantic backend card above) and fall back to TF-IDF when not installed.</li>
             <li>Java/Kotlin parsing is AST-lite: reflection and dependency injection can hide edges.</li>
             <li>Clone depth is 200 commits, so co-change history is strong for recent work, thinner for old code.</li>
-            <li>Public GitHub repos only. Private repos need GitHub App access (roadmap).</li>
+            <li>Private GitHub repos and instant webhooks need your own GitHub App configured on the server (docs/github-app-setup.md).</li>
             <li>Cloned code is never executed. Suggested Gradle commands are yours to run.</li>
           </ul>
         </div>
@@ -385,7 +426,7 @@ const SESSION_ID=(()=>{
 })();
 const state={repo:null,report:null,view:"connect",weights:{structural:.5,semantic:.3,history:.2},
   affectedFilter:"all",affectedSearch:"",affectedSort:"risk",selectedNode:null,
-  graphScale:1,watchTimer:null,lastAnalysisId:null,connecting:false};
+  graphScale:1,watchTimer:null,lastAnalysisId:null,connecting:false,upload:null,config:null};
 
 const ERROR_FALLBACK="Something went wrong. Please try again.";
 function cleanError(input){
@@ -405,11 +446,29 @@ function toast(title,msg,error=false){
   setTimeout(()=>{el.style.opacity="0";el.style.transition="opacity .3s";setTimeout(()=>el.remove(),320)},5200);
 }
 async function api(path,opts={}){
-  const res=await fetch(path,{...opts,headers:{"Content-Type":"application/json",
+  const isForm=typeof FormData!=="undefined"&&opts.body instanceof FormData;
+  const res=await fetch(path,{...opts,headers:{...(isForm?{}:{"Content-Type":"application/json"}),
     "X-ChangeMind-Session":SESSION_ID,...(opts.headers||{})}});
   let data=null;try{data=await res.json()}catch(e){}
   if(!res.ok)throw new Error(cleanError((data&&(data.detail||data.error))||("Request failed ("+res.status+")")));
   return data;
+}
+async function downloadPdf(analysisId){
+  if(!analysisId){toast("No analysis yet","Run an analysis first, then download its PDF report.",true);return}
+  try{
+    const res=await fetch("/api/analyses/"+analysisId+"/report.pdf",
+      {headers:{"X-ChangeMind-Session":SESSION_ID}});
+    if(!res.ok){let d=null;try{d=await res.json()}catch(e){}
+      throw new Error(cleanError((d&&(d.detail||d.error))||"PDF download failed."))}
+    const blob=await res.blob();
+    const match=/filename="([^"]+)"/.exec(res.headers.get("Content-Disposition")||"");
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=match?match[1]:"changemind-report.pdf";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast("PDF report","Your report is downloading.");
+  }catch(err){toast("PDF failed",err.message,true)}
 }
 function bandOf(risk){return risk>=.45?"High":risk>=.22?"Medium":"Low"}
 function fmtDate(iso){if(!iso)return"";const d=new Date(iso);return isNaN(d)?iso:d.toLocaleString(undefined,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
@@ -529,7 +588,8 @@ function connect(url){
   const btn=$("#connect-btn");btn.disabled=true;btn.textContent="Connecting…";
   const ui=progressUI($("#connect-progress"));
   ui.stage("validate","Validating GitHub URL…");
-  sse("/api/repos/connect/stream?url="+encodeURIComponent(url),{
+  const isPrivate=$("#repo-private")&&$("#repo-private").checked;
+  sse("/api/repos/connect/stream?url="+encodeURIComponent(url)+(isPrivate?"&private=true":""),{
     onProgress:(s,m)=>ui.stage(s,m),
     onResult:repo=>{
       ui.finish("Connected. Analyzing latest commit…");
@@ -675,6 +735,7 @@ function renderOverview(){
         <button class="btn" onclick="showView('graph')">Open Impact Graph</button>
         <button class="btn" onclick="showView('affected')">All Affected Files</button>
         <button class="btn" onclick="showView('tests')">Regression Tests</button>
+        <button class="btn btn-primary" onclick="downloadPdf(state.lastAnalysisId)">Download PDF Report</button>
       </div>
       <ul class="reasons">${(report.notes||[]).map(n=>`<li>${esc(n)}</li>`).join("")}</ul>
     </div>`;
@@ -893,6 +954,7 @@ async function loadHistory(){
           </span>
           <span class="muted small" style="text-align:right">${a.summary.affected_files??0} affected<br>${esc(timeAgo(a.created_at))}</span>
         </button>
+        <button class="btn btn-ghost" data-pdf-analysis="${a.id}" title="Download PDF report">PDF</button>
         <button class="btn btn-ghost" data-delete-analysis="${a.id}" title="Delete">Delete</button>
       </div>`).join("");
     $$("[data-open-analysis]",box).forEach(b=>b.addEventListener("click",async()=>{
@@ -905,6 +967,7 @@ async function loadHistory(){
         toast("Analysis reopened","Saved report from "+fmtDate(item.created_at)+".");
       }catch(err){toast("Could not open analysis",err.message,true)}
     }));
+    $$("[data-pdf-analysis]",box).forEach(b=>b.addEventListener("click",()=>downloadPdf(+b.dataset.pdfAnalysis)));
     $$("[data-delete-analysis]",box).forEach(b=>b.addEventListener("click",async()=>{
       try{await api("/api/analyses/"+b.dataset.deleteAnalysis,{method:"DELETE"});
         loadHistory();toast("Deleted","Analysis removed from history.");
@@ -917,7 +980,8 @@ $("#history-clear").addEventListener("click",async()=>{
   if(!confirm("Clear this session's history? Connected repositories, saved analyses and watch settings for this browser session will be removed. Other users are not affected."))return;
   try{
     await api("/api/history",{method:"DELETE"});
-    state.repo=null;state.report=null;state.lastAnalysisId=null;
+    state.repo=null;state.report=null;state.lastAnalysisId=null;state.upload=null;
+    const picker=$("#upload-picker");if(picker)picker.innerHTML="";
     stopWatchPolling();
     $("#repo-pill-text").textContent="No repository connected";
     $("#branch-select").hidden=true;$("#refresh-btn").hidden=true;
@@ -1120,7 +1184,7 @@ function updateWatchUI(watch){
   $("#watch-detail").textContent=detail.join(" · ");
   $("#side-watch-text").textContent=enabled
     ?`Watching ${repo.full_name} — new commits auto-analyze. ${detail.join(" · ")}`
-    :"Connect a public Android repository to begin, then enable watch to auto-analyze new commits.";
+    :"Connect a repository or upload a project to begin, then enable watch to auto-analyze new commits.";
   if(enabled)startWatchPolling();else stopWatchPolling();
 }
 function startWatchPolling(){
@@ -1173,10 +1237,111 @@ $("#watch-check-now").addEventListener("click",async()=>{
   }catch(err){toast("Check failed",err.message,true)}
 });
 
+/* ---------- upload your own project ---------- */
+function selectedUploadFiles(){
+  const zip=$("#upload-zip").files[0];
+  if(zip)return{files:[zip],paths:[zip.name],name:zip.name.replace(/\.zip$/i,"")};
+  const folder=[...$("#upload-folder").files];
+  if(folder.length)return{files:folder,
+    paths:folder.map(f=>f.webkitRelativePath||f.name),
+    name:(folder[0].webkitRelativePath||"Uploaded project").split("/")[0]};
+  const loose=[...$("#upload-files").files];
+  if(loose.length)return{files:loose,paths:loose.map(f=>f.name),
+    name:"Uploaded files"};
+  return null;
+}
+function renderUploadPicker(upload){
+  const box=$("#upload-picker");
+  box.innerHTML=`<div style="margin-top:16px">
+    <h3 style="font-size:14.5px">${esc(upload.name)} — ${upload.source_file_count} Android source file(s) found</h3>
+    <p class="muted small" style="margin-top:4px">Tick the file(s) that changed, then analyze the blast radius.</p>
+    <input type="search" id="upload-search" placeholder="Filter files…" style="margin-top:10px;width:100%">
+    <div class="file-checks" id="upload-file-list">
+      ${upload.source_files.map(f=>`<label><input type="checkbox" value="${esc(f)}"><span>${esc(f)}</span></label>`).join("")}
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="upload-analyze-btn">Analyze uploaded project</button>
+      <button class="btn btn-ghost" id="upload-remove-btn">Remove upload</button>
+    </div></div>`;
+  $("#upload-search").addEventListener("input",e=>{
+    const q=e.target.value.toLowerCase();
+    $$("#upload-file-list label").forEach(l=>{
+      l.style.display=l.textContent.toLowerCase().includes(q)?"":"none"});
+  });
+  $("#upload-analyze-btn").addEventListener("click",async()=>{
+    const changed=$$("#upload-file-list input:checked").map(i=>i.value);
+    if(!changed.length){toast("Select changed files","Tick at least one changed file first.",true);return}
+    const btn=$("#upload-analyze-btn");btn.disabled=true;btn.textContent="Analyzing…";
+    try{
+      const report=await api(`/api/uploads/${upload.id}/analyze`,
+        {method:"POST",body:JSON.stringify({changed_files:changed,weights:state.weights,top:50})});
+      state.repo=null;setReport(report);showView("overview");
+      toast("Analysis complete",
+        `${report.summary.affected_files} affected files, ${report.summary.high_risk} high risk, ${report.summary.tests_to_run_first} tests to run first.`);
+    }catch(err){toast("Analysis failed",err.message,true)}
+    btn.disabled=false;btn.textContent="Analyze uploaded project";
+  });
+  $("#upload-remove-btn").addEventListener("click",async()=>{
+    try{await api("/api/uploads/"+upload.id,{method:"DELETE"});
+      state.upload=null;box.innerHTML="";
+      $("#upload-status").textContent="Upload removed.";
+    }catch(err){toast("Remove failed",err.message,true)}
+  });
+}
+$("#upload-btn").addEventListener("click",async()=>{
+  const picked=selectedUploadFiles();
+  if(!picked){toast("Choose files","Pick a ZIP, a project folder, or source files first.",true);return}
+  const btn=$("#upload-btn");btn.disabled=true;btn.textContent="Uploading…";
+  $("#upload-status").textContent="Uploading "+picked.files.length+" file(s)…";
+  try{
+    const form=new FormData();
+    picked.files.forEach(f=>form.append("files",f));
+    form.append("paths",JSON.stringify(picked.paths));
+    form.append("name",picked.name);
+    const upload=await api("/api/uploads",{method:"POST",body:form});
+    state.upload=upload;
+    $("#upload-status").textContent=
+      `Uploaded ${upload.name}: ${upload.source_file_count} Android source file(s) detected.`;
+    renderUploadPicker(upload);
+  }catch(err){
+    $("#upload-status").textContent="";
+    toast("Upload failed",err.message,true);
+  }
+  btn.disabled=false;btn.textContent="Upload project";
+});
+
+/* ---------- server status (semantic backend + GitHub App) ---------- */
+async function loadServerStatus(){
+  try{
+    const cfg=await api("/api/config");state.config=cfg;
+    if(cfg.uploads)$("#upload-limits").textContent=
+      `Limit: ${cfg.uploads.max_upload_mb} MB, ${cfg.uploads.max_upload_files.toLocaleString()} files.`;
+    const sem=cfg.semantic||{};
+    $("#semantic-status").innerHTML=
+      `Requested backend: <b>${esc(sem.requested||"tfidf")}</b> · `+
+      (sem.available
+        ?`Active: <b>${esc(sem.label||"TF-IDF baseline")}</b>.`
+        :`<b>${esc(sem.label||"TF-IDF baseline")}</b> is active.`) +
+      (sem.install_hint?`<br>${esc(sem.install_hint)}`:"") +
+      `<br>Set <span class="mono">CHANGEMIND_SEMANTIC=codebert</span> on the server `+
+      `(after <span class="mono">pip install -r requirements-optional.txt</span>) to enable CodeBERT embeddings. `+
+      `If the optional install is missing, analysis safely falls back to TF-IDF and says so in the report.`;
+    const gh=cfg.github_app||{};
+    $("#github-app-status").innerHTML=gh.configured
+      ?`GitHub App is <b>configured</b> on this server. Private repositories can be connected `+
+       `with the “Private repository” option. Webhooks: <b>${gh.webhook_configured?"configured":"not configured"}</b>. `+
+       `Pull-request comments: <b>${gh.pr_comments?"on":"off"}</b>.`
+      :`GitHub App is <b>not configured</b> yet, so private repositories and instant webhooks are off. `+
+       `Follow <span class="mono">docs/github-app-setup.md</span> in the project to create your own GitHub App, `+
+       `set the server environment variables, and restart — no code changes needed.`;
+  }catch(e){/* status cards stay in loading state */}
+}
+
 /* ---------- init ---------- */
 renderEmptyViews();
 renderWeights();
 loadRecentRepos();
+loadServerStatus();
 api("/api/repos").then(async({repos})=>{
   if(repos.length&&!state.repo){
     const repo=await api("/api/repos/"+repos[0].id);

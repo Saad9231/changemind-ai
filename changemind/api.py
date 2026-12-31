@@ -3,9 +3,11 @@
 Run:  uvicorn changemind.api:app --reload --port 8000
 Then open http://127.0.0.1:8000/ for the dashboard.
 
-Real public GitHub repositories are cloned (depth-limited) and analyzed
-with real commit data. Code from cloned repos is only read as text; it is
-never executed. See README.md for the security model.
+Real GitHub repositories (public, or private through a configured
+GitHub App) are cloned depth-limited and analyzed with real commit
+data; uploaded Android projects are analyzed the same way. Code is
+only read as text; it is never executed. See README.md and
+docs/github-app-setup.md for the security model.
 """
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ import re
 import tempfile
 import threading
 from pathlib import Path
+from datetime import datetime, timezone
 
 from . import __version__
 from .analyzer import analyze_project
@@ -30,15 +33,24 @@ from .github_repos import (RepoError, RepoRef, checkout_branch, clone_or_update,
                            list_branches, ls_remote_head, parse_github_url,
                            recent_commits, remove_cached_clone,
                            validate_branch, validate_sha)
+from .github_app import (GitHubAppClient, GitHubAppConfig, GitHubAppError,
+                         build_pr_comment, parse_webhook_event,
+                         verify_webhook_signature)
 from .history import GitError
+from .pdf_report import build_pdf_report, report_filename
+from .semantic import semantic_backend_status
+from .uploads import (UploadError, clear_session_uploads,
+                      remove_upload_files, store_files_upload,
+                      store_zip_upload, upload_payload)
 from .watch import WatchManager
 
 try:
     from fastapi import (Depends, FastAPI, File, Form, Header, HTTPException,
-                         Query, UploadFile)
+                         Query, Request, UploadFile)
     from fastapi.exceptions import RequestValidationError
     from fastapi.middleware.cors import CORSMiddleware
-    from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+    from fastapi.responses import (FileResponse, JSONResponse, Response,
+                                   StreamingResponse)
     from pydantic import BaseModel, Field
 except ImportError as exc:  # pragma: no cover
     raise ImportError(
@@ -72,13 +84,69 @@ def get_db() -> Database:
     return _db
 
 
+def _semantic_kwargs() -> dict:
+    settings = get_settings()
+    return {"semantic_backend": settings.semantic_backend,
+            "semantic_model": settings.semantic_model or None,
+            "embedding_cache_dir": settings.embedding_cache_dir}
+
+
+def _github_app_config() -> GitHubAppConfig | None:
+    return GitHubAppConfig.from_env()
+
+
+def _github_app_status() -> dict:
+    config = _github_app_config()
+    return {
+        "configured": config is not None,
+        "webhook_configured": bool(config and config.webhook_secret),
+        "pr_comments": bool(config and config.pr_comments_enabled),
+        "setup_doc": "docs/github-app-setup.md",
+    }
+
+
+def _installation_token(owner: str, repo: str) -> str:
+    """Short-lived GitHub App token, or a professional setup error."""
+    config = _github_app_config()
+    if config is None:
+        raise RepoError(
+            "Private repositories need a GitHub App. Follow "
+            "docs/github-app-setup.md to configure one, then try again.",
+            status=501, kind="github_app_not_configured")
+    try:
+        return GitHubAppClient(config).token_for_repo(owner, repo)
+    except GitHubAppError as exc:
+        raise RepoError(exc.user_message, status=502,
+                        detail=exc.detail, kind="github_app") from exc
+
+
+def _token_if_private(repo: dict) -> str | None:
+    if repo.get("is_private"):
+        return _installation_token(repo["owner"], repo["repo"])
+    return None
+
+
+def _ls_remote(url: str, branch: str) -> str | None:
+    settings = get_settings()
+    try:
+        return ls_remote_head(url, branch, settings)
+    except RepoError:
+        config = _github_app_config()
+        if config is None:
+            raise
+        ref = parse_github_url(url)
+        token = _installation_token(ref.owner, ref.repo)
+        return ls_remote_head(url, branch, settings, access_token=token)
+
+
 def _watch_on_new_commit(repo: dict, new_sha: str) -> int:
     """Fetch the watched branch and auto-analyze its new head commit."""
     settings = get_settings()
     ref = RepoRef(owner=repo["owner"], repo=repo["repo"])
     branch = repo.get("watch_branch") or repo.get("current_branch") or "main"
     path = clone_or_update(ref, settings, branch=branch,
-                           cached_path=Path(repo["local_path"]))
+                           cached_path=Path(repo["local_path"]),
+                           access_token=_token_if_private(repo))
     if str(path) != repo["local_path"]:
         get_db().update_repo_state(repo["id"], local_path=str(path))
     result = _analyze_repo_commit(repo["id"], path, new_sha, branch,
@@ -92,7 +160,7 @@ def get_watch() -> WatchManager:
         settings = get_settings()
         _watch = WatchManager(
             get_db(),
-            ls_remote_fn=lambda url, branch: ls_remote_head(url, branch, settings),
+            ls_remote_fn=_ls_remote,
             on_new_commit=_watch_on_new_commit)
     return _watch
 
@@ -137,6 +205,23 @@ async def _repo_error_handler(_request, exc: RepoError):
                         content={"detail": message, "error": message})
 
 
+@app.exception_handler(GitHubAppError)
+async def _github_app_error_handler(_request, exc: GitHubAppError):
+    log.warning("github app error: %s", exc.detail or exc)
+    message = sanitize_user_message(exc.user_message,
+                                    GENERIC_FAILED_MESSAGE)
+    return JSONResponse(status_code=502,
+                        content={"detail": message, "error": message})
+
+
+@app.exception_handler(UploadError)
+async def _upload_error_handler(_request, exc: UploadError):
+    message = sanitize_user_message(exc.user_message,
+                                    GENERIC_FAILED_MESSAGE)
+    return JSONResponse(status_code=exc.status,
+                        content={"detail": message, "error": message})
+
+
 @app.exception_handler(RequestValidationError)
 async def _validation_error_handler(_request, exc: RequestValidationError):
     log.warning("request validation failed: %s", exc.errors())
@@ -162,6 +247,13 @@ async def _unhandled_error_handler(_request, exc: Exception):
 class ConnectRequest(BaseModel):
     url: str = Field(..., examples=["https://github.com/owner/repository"])
     branch: str | None = None
+    private: bool = False
+
+
+class UploadAnalyzeRequest(BaseModel):
+    changed_files: list[str] = Field(default_factory=list)
+    weights: dict[str, float] | None = None
+    top: int = 50
 
 
 class BranchRequest(BaseModel):
@@ -263,17 +355,18 @@ def _repo_payload(repo: dict, include_commits: bool = True) -> dict:
 
 
 def _connect(url: str, branch: str | None, session_id: str,
-             progress=None) -> dict:
+             progress=None, private: bool = False) -> dict:
     settings = get_settings()
     if progress:
         progress("validate", "Validating repository…")
     ref = parse_github_url(url)
+    token = _installation_token(ref.owner, ref.repo) if private else None
     # Reuse the on-disk clone if any session fetched it before (speed
     # only); the visible repo entry belongs to this session alone.
     cached_path = get_db().find_cached_clone_path(ref.owner, ref.repo)
     cached = Path(cached_path) if cached_path else None
     path = clone_or_update(ref, settings, branch=branch, progress=progress,
-                           cached_path=cached)
+                           cached_path=cached, access_token=token)
     if progress:
         progress("metadata", "Loading repository details…")
     default = default_branch(path, settings)
@@ -283,7 +376,7 @@ def _connect(url: str, branch: str | None, session_id: str,
         owner=ref.owner, repo=ref.repo, html_url=ref.html_url,
         clone_url=ref.clone_url, local_path=str(path),
         default_branch=default, current_branch=current, head_sha=head,
-        session_id=session_id)
+        session_id=session_id, is_private=private)
     if progress:
         progress("done", f"Connected to {ref.full_name}.")
     return _repo_payload(repo)
@@ -311,7 +404,7 @@ def _analyze_repo_commit(repo_id: int, path: Path, sha: str, branch: str,
             # Empty-diff commits (e.g. merges with no first-parent
             # changes) return a graceful empty report instead of an
             # error. This also covers Live Watch auto-analysis.
-            allow_empty_changed_files=True)
+            allow_empty_changed_files=True, **_semantic_kwargs())
     except (FileNotFoundError, ValueError, GitError) as exc:
         log.warning("analysis rejected for repo %s: %s", repo_id, exc)
         raise RepoError(
@@ -420,8 +513,15 @@ def config() -> dict:
         "default_weights": {"structural": 0.50, "semantic": 0.30,
                             "history": 0.20},
         "example_repo_url": "https://github.com/owner/repository",
-        "security": "Public GitHub repos only; cloned code is read as text "
-                    "and never executed.",
+        "security": "Repository and uploaded code is read as text and "
+                    "never executed.",
+        "semantic": semantic_backend_status(
+            settings.semantic_backend, settings.semantic_model or None),
+        "github_app": _github_app_status(),
+        "uploads": {
+            "max_upload_mb": settings.max_upload_bytes // (1024 * 1024),
+            "max_upload_files": settings.max_upload_files,
+        },
     }
 
 
@@ -450,18 +550,21 @@ def evaluation_results() -> dict:
 @app.post("/api/repos/connect")
 def connect_repo(request: ConnectRequest,
                  session: str = Depends(require_session)) -> JSONResponse:
-    return JSONResponse(_connect(request.url, request.branch, session))
+    return JSONResponse(_connect(request.url, request.branch, session,
+                                 private=request.private))
 
 
 @app.get("/api/repos/connect/stream")
 def connect_repo_stream(url: str = Query(...),
                         branch: str | None = Query(None),
+                        private: bool = Query(False),
                         session: str = Query(...)):
     # EventSource cannot set headers, so the session id rides as a
     # query parameter on streamed endpoints (validated the same way).
     session = _valid_session(session)
     return _sse(lambda progress: _connect(url, branch, session,
-                                          progress=progress),
+                                          progress=progress,
+                                          private=private),
                 fallback=PREPARE_FAILED_MESSAGE)
 
 
@@ -499,7 +602,8 @@ def delete_repo(repo_id: int, delete_clone: bool = Query(False),
 def refresh_repo(repo_id: int,
                  session: str = Depends(require_session)) -> dict:
     repo = _repo_or_404(repo_id, session)
-    return _connect(repo["html_url"], repo["current_branch"], session)
+    return _connect(repo["html_url"], repo["current_branch"], session,
+                    private=bool(repo.get("is_private")))
 
 
 @app.post("/api/repos/{repo_id}/branch")
@@ -510,7 +614,8 @@ def switch_branch(repo_id: int, request: BranchRequest,
     branch = validate_branch(request.branch)
     ref = RepoRef(owner=repo["owner"], repo=repo["repo"])
     path = clone_or_update(ref, settings, branch=branch,
-                           cached_path=Path(repo["local_path"]))
+                           cached_path=Path(repo["local_path"]),
+                           access_token=_token_if_private(repo))
     updated = get_db().update_repo_state(
         repo_id, current_branch=branch, local_path=str(path),
         head_sha=head_sha(path, settings),
@@ -561,7 +666,8 @@ def _prepare_repo_for_analysis(repo: dict, branch: str | None) -> tuple[Path, st
     if not (path / ".git").is_dir() or use_branch != repo["current_branch"]:
         ref = RepoRef(owner=repo["owner"], repo=repo["repo"])
         path = clone_or_update(ref, settings, branch=use_branch,
-                               cached_path=path)
+                               cached_path=path,
+                               access_token=_token_if_private(repo))
         get_db().update_repo_state(repo["id"], current_branch=use_branch,
                                    local_path=str(path),
                                    head_sha=head_sha(path, settings))
@@ -585,7 +691,8 @@ def analyze_repo(repo_id: int, request: AnalyzeRepoRequest,
             report = analyze_project(
                 path, changed_files=cleaned, weights=request.weights,
                 top=request.top, max_scan_files=get_settings().max_scan_files,
-                max_file_bytes=get_settings().max_file_bytes)
+                max_file_bytes=get_settings().max_file_bytes,
+                **_semantic_kwargs())
         except (FileNotFoundError, ValueError, GitError) as exc:
             log.warning("analysis rejected: %s", exc)
             raise HTTPException(
@@ -648,7 +755,8 @@ def analyze_local(request: AnalyzeLocalRequest,
             top=request.top, diff_range=request.diff_range,
             commit=request.commit,
             max_scan_files=get_settings().max_scan_files,
-            max_file_bytes=get_settings().max_file_bytes)
+            max_file_bytes=get_settings().max_file_bytes,
+            **_semantic_kwargs())
     except (FileNotFoundError, ValueError, GitError) as exc:
         log.warning("analysis rejected: %s", exc)
         raise HTTPException(
@@ -688,7 +796,7 @@ async def analyze_zip(file: UploadFile = File(...),
         zip_path.write_bytes(data)
         try:
             report = analyze_project(zip_path, changed_files=[str(c) for c in changed],
-                                     top=top)
+                                     top=top, **_semantic_kwargs())
         except (FileNotFoundError, ValueError, GitError) as exc:
             log.warning("analysis rejected: %s", exc)
             raise HTTPException(
@@ -724,6 +832,8 @@ def list_analyses(repo_id: int | None = Query(None),
 def clear_history(session: str = Depends(require_session)) -> dict:
     """Remove this session's repos, history and watch state only."""
     removed = get_db().clear_session(session)
+    removed["upload_folders_removed"] = clear_session_uploads(
+        get_settings(), session)
     return {"cleared": True, **removed}
 
 
@@ -744,6 +854,274 @@ def delete_analysis(analysis_id: int,
         raise HTTPException(status_code=404,
                             detail="Analysis not found.")
     return {"deleted": True, "analysis_id": analysis_id}
+
+
+
+# --------------------------------------------------------------------------
+# Uploaded projects
+# --------------------------------------------------------------------------
+@app.post("/api/uploads")
+async def create_upload(files: list[UploadFile] = File(...),
+                        paths: str = Form("[]"),
+                        name: str = Form(""),
+                        session: str = Depends(require_session)) -> dict:
+    """Store an uploaded ZIP or loose files for this session only.
+
+    Uploaded code is read as text and never executed. The response
+    lists detected Android source files so the user can pick which
+    file(s) changed before analyzing.
+    """
+    settings = get_settings()
+    if not files:
+        raise HTTPException(status_code=400,
+                            detail="Please choose a file to upload.")
+    try:
+        parsed_paths = json.loads(paths)
+        if not isinstance(parsed_paths, list):
+            parsed_paths = []
+    except json.JSONDecodeError:
+        parsed_paths = []
+    contents: list[tuple[str, bytes]] = []
+    total = 0
+    for index, upload in enumerate(files):
+        data = await upload.read()
+        total += len(data)
+        if total > settings.max_upload_bytes:
+            raise UploadError(
+                f"This upload is too large. Please upload under "
+                f"{settings.max_upload_bytes // (1024 * 1024)} MB in total.",
+                status=413)
+        rel = (str(parsed_paths[index])
+               if index < len(parsed_paths) and parsed_paths[index]
+               else (upload.filename or f"file-{index}"))
+        contents.append((rel, data))
+    if len(contents) == 1 and contents[0][0].lower().endswith(".zip"):
+        stored = store_zip_upload(settings, session,
+                                  Path(contents[0][0]).name,
+                                  contents[0][1])
+    else:
+        stored = store_files_upload(
+            settings, session,
+            name or Path(contents[0][0]).parts[0], contents)
+    row = get_db().save_upload(
+        session_id=session, name=stored["name"],
+        local_path=stored["local_path"], file_count=stored["file_count"],
+        source_file_count=stored["source_file_count"],
+        total_bytes=stored["total_bytes"])
+    payload = upload_payload(row, include_files=True)
+    payload["source_files"] = stored["source_files"]
+    return payload
+
+
+@app.get("/api/uploads")
+def list_uploads(session: str = Depends(require_session)) -> dict:
+    return {"uploads": [upload_payload(u)
+                        for u in get_db().list_uploads(session)]}
+
+
+def _upload_or_404(upload_id: int, session: str) -> dict:
+    upload = get_db().get_upload(upload_id, session_id=session)
+    if not upload:
+        raise HTTPException(status_code=404, detail="Upload not found.")
+    return upload
+
+
+@app.get("/api/uploads/{upload_id}")
+def upload_detail(upload_id: int,
+                  session: str = Depends(require_session)) -> dict:
+    return upload_payload(_upload_or_404(upload_id, session),
+                          include_files=True)
+
+
+@app.delete("/api/uploads/{upload_id}")
+def delete_upload(upload_id: int,
+                  session: str = Depends(require_session)) -> dict:
+    upload = _upload_or_404(upload_id, session)
+    get_db().delete_upload(upload_id, session)
+    remove_upload_files(get_settings(), session, upload["local_path"])
+    return {"deleted": True, "upload_id": upload_id}
+
+
+@app.post("/api/uploads/{upload_id}/analyze")
+def analyze_upload(upload_id: int, request: UploadAnalyzeRequest,
+                   session: str = Depends(require_session)) -> JSONResponse:
+    upload = _upload_or_404(upload_id, session)
+    cleaned = [str(c).strip() for c in request.changed_files
+               if str(c).strip()]
+    if not cleaned:
+        raise HTTPException(
+            status_code=400,
+            detail="Select at least one changed file to analyze.")
+    root = Path(upload["local_path"])
+    if not root.is_dir():
+        raise HTTPException(
+            status_code=410,
+            detail="This upload is no longer available. "
+                   "Please upload the project again.")
+    settings = get_settings()
+    try:
+        report = analyze_project(
+            root, changed_files=cleaned, weights=request.weights,
+            top=request.top, max_scan_files=settings.max_scan_files,
+            max_file_bytes=settings.max_file_bytes,
+            **_semantic_kwargs())
+    except (FileNotFoundError, ValueError, GitError) as exc:
+        log.warning("upload analysis rejected: %s", exc)
+        raise HTTPException(
+            status_code=400,
+            detail=user_message_for_exception(
+                exc, ANALYSIS_FAILED_MESSAGE)) from exc
+    report["project"] = upload["name"]
+    report["upload"] = {"id": upload_id, "name": upload["name"]}
+    report["repo"] = None
+    report["commit"] = None
+    report["analysis_id"] = get_db().save_analysis(
+        report, source="upload",
+        repo_full_name=f"Upload · {upload['name']}",
+        trigger="manual", session_id=session)
+    return JSONResponse(report)
+
+
+# --------------------------------------------------------------------------
+# PDF report
+# --------------------------------------------------------------------------
+@app.get("/api/analyses/{analysis_id}/report.pdf")
+def analysis_pdf_report(analysis_id: int,
+                        session: str = Depends(require_session)) -> Response:
+    item = get_db().get_analysis(analysis_id, session_id=session)
+    if not item:
+        raise HTTPException(status_code=404, detail="Analysis not found.")
+    report = dict(item.get("report") or {})
+    report.setdefault("analysis_id", analysis_id)
+    if item.get("source") == "upload":
+        report["source"] = "Uploaded project"
+    elif item.get("repo_full_name") and not report.get("repo"):
+        report["repo"] = {"full_name": item["repo_full_name"],
+                          "branch": item.get("branch") or ""}
+    evaluation = None
+    eval_path = ROOT / "docs" / "evaluation-results.json"
+    if eval_path.is_file():
+        try:
+            evaluation = json.loads(eval_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            evaluation = None
+    try:
+        pdf = build_pdf_report(
+            report, evaluation=evaluation,
+            generated_at=datetime.now(timezone.utc).strftime(
+                "%d %B %Y, %H:%M UTC"))
+    except Exception:
+        log.exception("PDF report generation failed")
+        raise HTTPException(
+            status_code=500,
+            detail="The PDF report could not be generated. "
+                   "Please try again.") from None
+    filename = report_filename(report)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition":
+                             f'attachment; filename="{filename}"'})
+
+
+# --------------------------------------------------------------------------
+# GitHub App webhooks (push / pull request instant analysis)
+# --------------------------------------------------------------------------
+def _process_webhook_event(event: dict, payload: dict) -> dict:
+    """Analyze the head commit for every session entry of this repo.
+
+    Analyses are saved under each repo entry's own session, preserving
+    session privacy. PR comments are posted only when enabled in the
+    GitHub App configuration.
+    """
+    settings = get_settings()
+    owner, repo_name = event["owner"], event["repo"]
+    entries = get_db().find_repos_by_full_name(owner, repo_name)
+    if not entries:
+        return {"analyzed": 0,
+                "message": "Repository is not connected in any session."}
+    config = _github_app_config()
+    token = None
+    if config is not None:
+        try:
+            token = GitHubAppClient(config).token_for_repo(owner, repo_name)
+        except GitHubAppError as exc:
+            log.warning("webhook token failed: %s", exc.detail or exc)
+            token = None
+    ref = RepoRef(owner=owner, repo=repo_name)
+    branch = event.get("branch") or "main"
+    analyzed = 0
+    last_report = None
+    for entry in entries:
+        try:
+            path = clone_or_update(
+                ref, settings, branch=branch,
+                cached_path=Path(entry["local_path"]),
+                access_token=token if entry.get("is_private") else None)
+            if str(path) != entry["local_path"]:
+                get_db().update_repo_state(entry["id"],
+                                           local_path=str(path))
+            last_report = _analyze_repo_commit(
+                entry["id"], path, event["head_sha"], branch,
+                weights=None, top=50, trigger="webhook")
+            analyzed += 1
+        except Exception:
+            log.exception("webhook analysis failed for repo entry %s",
+                          entry["id"])
+    commented = False
+    if (config is not None and config.pr_comments_enabled
+            and event.get("pr_number") and last_report is not None
+            and token):
+        try:
+            GitHubAppClient(config).post_pr_comment(
+                owner, repo_name, int(event["pr_number"]),
+                build_pr_comment(last_report), token=token)
+            commented = True
+        except GitHubAppError as exc:
+            log.warning("PR comment failed: %s", exc.detail or exc)
+    return {"analyzed": analyzed, "pr_comment_posted": commented}
+
+
+@app.post("/api/github/webhook")
+async def github_webhook(request: Request) -> JSONResponse:
+    config = _github_app_config()
+    if config is None or not config.webhook_secret:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "GitHub App webhooks are not configured "
+                               "on this server. See "
+                               "docs/github-app-setup.md."})
+    body = await request.body()
+    signature = request.headers.get("x-hub-signature-256")
+    if not verify_webhook_signature(config.webhook_secret, body, signature):
+        log.warning("webhook signature verification failed")
+        return JSONResponse(status_code=401,
+                            content={"detail": "Invalid webhook signature."})
+    event_name = request.headers.get("x-github-event", "")
+    delivery_id = request.headers.get("x-github-delivery", "")
+    try:
+        payload = json.loads(body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JSONResponse(status_code=400,
+                            content={"detail": "Invalid webhook payload."})
+    event = parse_webhook_event(event_name, payload)
+    repo_name = ""
+    if isinstance(payload.get("repository"), dict):
+        repo_name = str(payload["repository"].get("full_name") or "")
+    if not get_db().record_webhook_delivery(delivery_id, event_name,
+                                            repo_name):
+        return JSONResponse({"status": "duplicate",
+                             "message": "Delivery already processed."})
+    if event_name == "ping":
+        return JSONResponse({"status": "ok", "message": "pong"})
+    if event is None:
+        return JSONResponse({"status": "ignored",
+                             "message": "Event does not need analysis."})
+    # Acknowledge fast (GitHub times out webhooks quickly); analysis
+    # runs in the background and lands in each session's history.
+    threading.Thread(target=_process_webhook_event,
+                     args=(event, payload), daemon=True).start()
+    return JSONResponse(status_code=202,
+                        content={"status": "accepted",
+                                 "message": "Analysis started."})
 
 
 # --------------------------------------------------------------------------

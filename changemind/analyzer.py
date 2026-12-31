@@ -17,7 +17,7 @@ from .kotlin_parser import parse_kotlin
 from .models import AffectedFile, FileNode
 from .scoring import hybrid_risk, normalize_weights, risk_band
 from .errors import EMPTY_DIFF_MESSAGE, NO_ANDROID_SOURCES_MESSAGE
-from .semantic import SemanticEngine
+from .semantic import SemanticEngine, build_semantic_engine
 from .xml_parser import parse_xml
 
 SKIP_DIRS = {".git", ".gradle", "build", ".idea", "node_modules",
@@ -152,7 +152,8 @@ def gradle_test_command(node: FileNode) -> tuple[str, str]:
 
 
 def _empty_diff_report(project: Path, weights: dict | None,
-                       diff_summary: str = "") -> dict:
+                       diff_summary: str = "",
+                       semantic_backend: dict | None = None) -> dict:
     """Well-structured report for a commit/diff that changed no files.
 
     This is a normal outcome (e.g. a merge commit whose first-parent diff
@@ -170,6 +171,9 @@ def _empty_diff_report(project: Path, weights: dict | None,
         "unscanned_changed_files": [],
         "diff_summary": diff_summary.strip(),
         "weights": {k: round(v, 4) for k, v in norm_weights.items()},
+        "semantic_backend": semantic_backend or {
+            "requested": "tfidf", "used": "tfidf", "model": None,
+            "label": "TF-IDF baseline", "fallback_reason": ""},
         "summary": {
             "files_scanned": 0,
             "candidate_files": 0,
@@ -207,7 +211,11 @@ def analyze_project(project_path: str | Path,
                     progress=None,
                     max_scan_files: int = DEFAULT_MAX_SCAN_FILES,
                     max_file_bytes: int = DEFAULT_MAX_FILE_BYTES,
-                    allow_empty_changed_files: bool = False) -> dict:
+                    allow_empty_changed_files: bool = False,
+                    semantic_backend: str = "tfidf",
+                    semantic_model: str | None = None,
+                    embedding_cache_dir: str | Path | None = None,
+                    semantic_encoder=None) -> dict:
     """Run a full change-impact analysis. Returns a JSON-ready report dict."""
     def report(stage: str, message: str) -> None:
         if progress:
@@ -241,7 +249,13 @@ def analyze_project(project_path: str | Path,
             # an error. Only a bare call with no input at all is invalid.
             if allow_empty_changed_files or commit or diff_range:
                 report("done", EMPTY_DIFF_MESSAGE)
-                return _empty_diff_report(project, weights, diff_summary)
+                return _empty_diff_report(
+                    project, weights, diff_summary,
+                    semantic_backend={
+                        "requested": semantic_backend or "tfidf",
+                        "used": semantic_backend or "tfidf",
+                        "model": semantic_model, "label": "",
+                        "fallback_reason": ""})
             raise ValueError(
                 "Select at least one changed file, or choose a commit "
                 "to analyze.")
@@ -279,7 +293,12 @@ def analyze_project(project_path: str | Path,
         structural = graph.structural_impact(changed)
 
         report("semantic", "Analyzing code similarity…")
-        semantic = SemanticEngine({p: n.content for p, n in nodes.items()})
+        semantic, semantic_info = build_semantic_engine(
+            {p: n.content for p, n in nodes.items()},
+            backend=semantic_backend or "tfidf",
+            model_name=semantic_model or None,
+            cache_dir=embedding_cache_dir,
+            encoder=semantic_encoder)
 
         report("history", "Checking change history…")
         cochange = history_mod.cochange_counts(root, changed)
@@ -311,7 +330,9 @@ def analyze_project(project_path: str | Path,
                 reasons.append(f"Connected via dependency path: {chain}")
             if sem_score >= 0.15:
                 reasons.append(
-                    f"Semantically similar to changed code (TF-IDF cosine {sem_score:.2f})")
+                    "Semantically similar to changed code "
+                    f"({semantic_info.get('label') or 'semantic'} "
+                    f"cosine {sem_score:.2f})")
             if co_count:
                 reasons.append(
                     f"Changed together with the changed file in {co_count} past commit(s)")
@@ -366,13 +387,15 @@ def analyze_project(project_path: str | Path,
                        if e.source in graph_paths and e.target in graph_paths]
 
         notes = [
-            "The similarity score uses a lightweight text-matching "
-            "baseline, not a trained model.",
+            f"Semantic similarity backend: "
+            f"{semantic_info.get('label') or 'TF-IDF baseline'}.",
             "The history score is 0 when no earlier change history is "
             "available for this repository.",
             "Suggested Gradle commands are shown for you to run; ChangeMind "
             "never executes code from analyzed repositories.",
         ]
+        if semantic_info.get("fallback_reason"):
+            notes.append(semantic_info["fallback_reason"])
         if scan_stats["truncated_files"]:
             notes.append(
                 f"Scan truncated: {scan_stats['truncated_files']} source files "
@@ -400,6 +423,7 @@ def analyze_project(project_path: str | Path,
             "unscanned_changed_files": unscanned_changed,
             "diff_summary": diff_summary.strip(),
             "weights": {k: round(v, 4) for k, v in norm_weights.items()},
+            "semantic_backend": semantic_info,
             "summary": {
                 "files_scanned": len(nodes) - len(unscanned_changed),
                 "candidate_files": scan_stats["candidate_files"],
