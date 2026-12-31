@@ -181,6 +181,19 @@ tbody tr{transition:background .12s} tbody tr:hover{background:rgba(148,163,184,
 .notice{display:flex;gap:11px;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.3);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:#fde68a}
 .notice.teal{background:rgba(45,212,191,.06);border-color:rgba(45,212,191,.3);color:#99f6e4}
 
+/* evaluation charts */
+.chart-scroll{overflow-x:auto;padding-bottom:4px}
+.chart-scroll svg{display:block;min-width:620px;width:100%;height:auto}
+.chart-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+.chart-legend span{display:inline-flex;gap:7px;align-items:center}
+.chart-legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.callout-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.callout{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.callout .label{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--faint);font-weight:700}
+.callout .value{font-size:26px;font-weight:750;letter-spacing:-.5px;margin-top:3px;color:var(--teal)}
+.callout .sub{font-size:12.5px;color:var(--muted)}
+tr.hybrid-row td{background:rgba(45,212,191,.07);font-weight:650}
+
 /* history / settings / misc */
 .history-row{display:flex;gap:13px;align-items:center;width:100%;text-align:left;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;color:var(--text);transition:all .14s}
 .history-row:hover{border-color:var(--border2)}
@@ -304,7 +317,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
       <!-- HISTORY -->
       <section class="view" id="view-history">
         <div class="section-head"><h2 style="font-size:18px">Analysis history</h2><div class="spacer"></div>
+        <button class="btn btn-sm" id="history-clear">Clear history</button>
         <button class="btn btn-sm" id="history-refresh">Refresh</button></div>
+        <div class="notice teal"><span>History is private to this browser session. Connected repositories and past analyses are not shown to other users — a new tab or browser starts with a fresh, empty history.</span></div>
         <div id="history-body"><div class="skeleton"></div></div>
       </section>
 
@@ -352,6 +367,22 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;heigh
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* Private per-tab session: history/repos belong to this session only,
+   so another person opening the dashboard sees a fresh workspace. */
+const SESSION_ID=(()=>{
+  try{
+    let id=sessionStorage.getItem("changemind-session-id");
+    if(!id){
+      id=(crypto.randomUUID?crypto.randomUUID():
+        "s-"+[...crypto.getRandomValues(new Uint8Array(16))]
+          .map(b=>b.toString(16).padStart(2,"0")).join(""));
+      sessionStorage.setItem("changemind-session-id",id);
+    }
+    return id;
+  }catch(e){
+    return "s-"+Math.random().toString(36).slice(2)+Date.now().toString(36);
+  }
+})();
 const state={repo:null,report:null,view:"connect",weights:{structural:.5,semantic:.3,history:.2},
   affectedFilter:"all",affectedSearch:"",affectedSort:"risk",selectedNode:null,
   graphScale:1,watchTimer:null,lastAnalysisId:null,connecting:false};
@@ -374,7 +405,8 @@ function toast(title,msg,error=false){
   setTimeout(()=>{el.style.opacity="0";el.style.transition="opacity .3s";setTimeout(()=>el.remove(),320)},5200);
 }
 async function api(path,opts={}){
-  const res=await fetch(path,{headers:{"Content-Type":"application/json"},...opts});
+  const res=await fetch(path,{...opts,headers:{"Content-Type":"application/json",
+    "X-ChangeMind-Session":SESSION_ID,...(opts.headers||{})}});
   let data=null;try{data=await res.json()}catch(e){}
   if(!res.ok)throw new Error(cleanError((data&&(data.detail||data.error))||("Request failed ("+res.status+")")));
   return data;
@@ -431,7 +463,8 @@ function progressUI(box){
   };
 }
 function sse(url,{onProgress,onResult,onError}){
-  const src=new EventSource(url);
+  const sep=url.includes("?")?"&":"?";
+  const src=new EventSource(url+sep+"session="+encodeURIComponent(SESSION_ID));
   src.onmessage=ev=>{
     let data;try{data=JSON.parse(ev.data)}catch(e){return}
     if(data.type==="progress")onProgress&&onProgress(data.stage,data.message);
@@ -880,6 +913,99 @@ async function loadHistory(){
   }catch(err){box.innerHTML=`<div class="notice">${esc(cleanError(err.message))}</div>`}
 }
 $("#history-refresh").addEventListener("click",loadHistory);
+$("#history-clear").addEventListener("click",async()=>{
+  if(!confirm("Clear this session's history? Connected repositories, saved analyses and watch settings for this browser session will be removed. Other users are not affected."))return;
+  try{
+    await api("/api/history",{method:"DELETE"});
+    state.repo=null;state.report=null;state.lastAnalysisId=null;
+    stopWatchPolling();
+    $("#repo-pill-text").textContent="No repository connected";
+    $("#branch-select").hidden=true;$("#refresh-btn").hidden=true;
+    $("#analyze-latest-btn").hidden=true;$("#live-badge").hidden=true;
+    renderEmptyViews();loadRecentRepos();loadHistory();
+    toast("History cleared","This session now starts fresh. Nothing is shown to other users.");
+  }catch(err){toast("Clear failed",err.message,true)}
+});
+
+
+/* ---------- evaluation charts (inline SVG, real API data only) ---------- */
+const EVAL_METHODS=[["keyword","Keyword"],["structural","Structural"],
+  ["semantic","Semantic"],["history","History"],["hybrid","Hybrid"]];
+const EVAL_METRICS=[["precision_at_5","Precision@5","#60a5fa"],
+  ["recall_at_10","Recall@10","#2dd4bf"],["mrr","MRR","#fbbf24"],
+  ["f1_at_10","F1@10","#34d399"]];
+function groupedBarChart(methods){
+  const W=780,H=400,L=52,R=16,T=34,B=52,ymax=0.6;
+  const plotW=W-L-R,plotH=H-T-B,groupW=plotW/EVAL_METHODS.length;
+  const barW=Math.min(26,(groupW-34)/EVAL_METRICS.length);
+  const y=v=>T+plotH-(v/ymax)*plotH;
+  let out="";
+  for(let g=0;g<=4;g++){
+    const v=ymax*g/4,yy=y(v);
+    out+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#1e2c47" stroke-width="1"/>`+
+      `<text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="11" fill="#64748f" font-family="monospace">${v.toFixed(2)}</text>`;
+  }
+  EVAL_METHODS.forEach(([key,label],gi)=>{
+    const gx=L+gi*groupW,barsW=barW*EVAL_METRICS.length+6*(EVAL_METRICS.length-1);
+    const x0=gx+(groupW-barsW)/2;
+    if(key==="hybrid")
+      out+=`<rect x="${gx+5}" y="${T-14}" width="${groupW-10}" height="${plotH+14}" rx="10" fill="rgba(45,212,191,.07)" stroke="rgba(45,212,191,.35)"/>`;
+    EVAL_METRICS.forEach(([metric,mlabel,color],mi)=>{
+      const v=methods[key][metric],x=x0+mi*(barW+6),yy=y(v);
+      out+=`<rect x="${x}" y="${yy}" width="${barW}" height="${T+plotH-yy}" rx="3" fill="${color}" ${key==="hybrid"?'stroke="#eafffb" stroke-width="1"':""}><title>${label} ${mlabel}: ${v.toFixed(4)}</title></rect>`+
+        `<text x="${x+barW/2}" y="${yy-5}" text-anchor="middle" font-size="10" fill="#cbd5e1" font-family="monospace">${v.toFixed(2)}</text>`;
+    });
+    out+=`<text x="${gx+groupW/2}" y="${H-B+22}" text-anchor="middle" font-size="13" font-weight="${key==="hybrid"?"700":"550"}" fill="${key==="hybrid"?"#2dd4bf":"#93a4bd"}">${label}</text>`;
+  });
+  out+=`<line x1="${L}" y1="${T+plotH}" x2="${W-R}" y2="${T+plotH}" stroke="#2a3c5f" stroke-width="1.5"/>`+
+    `<text x="${L}" y="18" font-size="11" fill="#64748f">Score (axis 0 to 0.60) — higher is better</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grouped bar chart comparing keyword, structural, semantic, history and hybrid methods across Precision at 5, Recall at 10, MRR and F1 at 10. Hybrid is highest on every metric."><title>Method comparison</title>${out}</svg>`;
+}
+function perRepoChart(repositories){
+  const rows=repositories.map(r=>({
+    name:r.name.split("/").pop(),cases:r.cases,
+    hybrid:r.methods.hybrid.f1_at_10,
+    bestBaseline:Math.max(r.methods.keyword.f1_at_10,r.methods.structural.f1_at_10,
+      r.methods.semantic.f1_at_10,r.methods.history.f1_at_10)}));
+  const W=780,rowH=58,T=30,L=190,R=120,ymax=0.4;
+  const H=T+rows.length*rowH+16,plotW=W-L-R;
+  const x=v=>L+(v/ymax)*plotW;
+  let out=`<text x="${L}" y="16" font-size="11" fill="#64748f">Hybrid F1@10 by repository (axis 0 to 0.40) — tick marks the best single-signal baseline</text>`;
+  for(let g=0;g<=4;g++){
+    const v=ymax*g/4,xx=x(v);
+    out+=`<line x1="${xx}" y1="${T}" x2="${xx}" y2="${H-16}" stroke="#1e2c47"/>`+
+      `<text x="${xx}" y="${H-2}" text-anchor="middle" font-size="11" fill="#64748f" font-family="monospace">${v.toFixed(2)}</text>`;
+  }
+  rows.forEach((r,i)=>{
+    const yy=T+i*rowH+8;
+    out+=`<text x="${L-12}" y="${yy+16}" text-anchor="end" font-size="13" font-weight="600" fill="#e6edf7">${esc(r.name)}</text>`+
+      `<text x="${L-12}" y="${yy+33}" text-anchor="end" font-size="11" fill="#64748f">${r.cases} cases</text>`+
+      `<rect x="${L}" y="${yy}" width="${x(r.hybrid)-L}" height="24" rx="5" fill="#2dd4bf"><title>${esc(r.name)} hybrid F1@10: ${r.hybrid.toFixed(4)} (${r.cases} cases)</title></rect>`+
+      `<line x1="${x(r.bestBaseline)}" y1="${yy-4}" x2="${x(r.bestBaseline)}" y2="${yy+28}" stroke="#fbbf24" stroke-width="2.5"><title>Best baseline F1@10: ${r.bestBaseline.toFixed(4)}</title></line>`+
+      `<text x="${x(r.hybrid)+9}" y="${yy+17}" font-size="12" fill="#cbd5e1" font-family="monospace">${r.hybrid.toFixed(4)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart of hybrid F1 at 10 for each evaluated repository, with cases count and best baseline marker."><title>Hybrid F1@10 by repository</title>${out}</svg>`;
+}
+function evalCallouts(methods,cases){
+  const hybrid=methods.hybrid;
+  const bestF1=Math.max(methods.keyword.f1_at_10,methods.structural.f1_at_10,
+    methods.semantic.f1_at_10,methods.history.f1_at_10);
+  const bestRecall=Math.max(methods.keyword.recall_at_10,methods.structural.recall_at_10,
+    methods.semantic.recall_at_10,methods.history.recall_at_10);
+  const pct=(a,b)=>"+"+Math.round((a/b-1)*100)+"%";
+  const cards=[
+    ["Hybrid F1@10",hybrid.f1_at_10.toFixed(4),
+     pct(hybrid.f1_at_10,bestF1)+" vs best single-signal baseline ("+bestF1.toFixed(4)+")"],
+    ["Hybrid Recall@10",hybrid.recall_at_10.toFixed(4),
+     pct(hybrid.recall_at_10,bestRecall)+" vs best baseline — co-changed files found in top 10"],
+    ["Hybrid MRR",hybrid.mrr.toFixed(4),
+     "First correct file ranks near the top of the list"],
+    ["Labelled cases",String(cases),
+     "Real commits from 4 public Android repositories"]];
+  return `<div class="callout-grid">${cards.map(([label,value,sub])=>`
+    <div class="callout"><div class="label">${label}</div>
+    <div class="value">${value}</div><div class="sub">${sub}</div></div>`).join("")}</div>`;
+}
 
 /* ---------- evaluation ---------- */
 let evaluationLoaded=false;
@@ -891,7 +1017,7 @@ async function loadEvaluation(){
     evaluationLoaded=true;
     const labels={keyword:"Keyword",structural:"Structural only",semantic:"Semantic only (TF-IDF)",history:"History only",hybrid:"Hybrid (shipped weights)",hybrid_tuned:"Hybrid (tuned weights)"};
     const rows=Object.entries(data.aggregate.methods).map(([name,m])=>`
-      <tr><td>${esc(labels[name]||name)}</td><td class="mono">${m.precision_at_5.toFixed(4)}</td>
+      <tr${name==="hybrid"?' class="hybrid-row"':""}><td>${esc(labels[name]||name)}</td><td class="mono">${m.precision_at_5.toFixed(4)}</td>
       <td class="mono">${m.recall_at_10.toFixed(4)}</td><td class="mono">${m.mrr.toFixed(4)}</td>
       <td class="mono">${m.f1_at_10.toFixed(4)}</td></tr>`).join("");
     const repos=data.repositories.map(r=>`
@@ -900,6 +1026,18 @@ async function loadEvaluation(){
       <td class="mono">${r.mean_ground_truth}</td></tr>`).join("");
     const t=data.weight_tuning;
     box.innerHTML=`
+      ${evalCallouts(data.aggregate.methods,data.aggregate.cases)}
+      <div class="card">
+        <h2>Method comparison</h2>
+        <p class="muted small" style="margin-top:5px">Every method ranks the same ${data.aggregate.cases} real commits. The hybrid combination beats each single signal on every metric.</p>
+        <div class="chart-scroll" style="margin-top:12px">${groupedBarChart(data.aggregate.methods)}</div>
+        <div class="chart-legend">${EVAL_METRICS.map(([k,label,color])=>`<span><i style="background:${color}"></i>${label}</span>`).join("")}</div>
+      </div>
+      <div class="card">
+        <h2>Hybrid F1@10 by repository</h2>
+        <p class="muted small" style="margin-top:5px">Teal bar is the hybrid method; the amber tick is the best single-signal baseline on that repository.</p>
+        <div class="chart-scroll" style="margin-top:12px">${perRepoChart(data.repositories)}</div>
+      </div>
       <div class="card">
         <h2>Co-change prediction benchmark</h2>
         <p class="muted small" style="margin-top:5px">Measured on ${data.aggregate.cases} real commits from public Android repositories: given the largest-churn changed file, how well does each method rank the other files changed in the same commit? Ranking uses only the parent tree and earlier history. Ground truth is a co-change proxy, not perfect impact truth.</p>

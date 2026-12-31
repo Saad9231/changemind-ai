@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import queue
+import re
 import tempfile
 import threading
 from pathlib import Path
@@ -33,7 +34,8 @@ from .history import GitError
 from .watch import WatchManager
 
 try:
-    from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+    from fastapi import (Depends, FastAPI, File, Form, Header, HTTPException,
+                         Query, UploadFile)
     from fastapi.exceptions import RequestValidationError
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
@@ -192,8 +194,29 @@ class WatchRequest(BaseModel):
 # --------------------------------------------------------------------------
 # Helpers
 # --------------------------------------------------------------------------
-def _repo_or_404(repo_id: int) -> dict:
-    repo = get_db().get_repo(repo_id)
+# History is private per browser session: the dashboard generates a
+# random session id per tab (sessionStorage) and sends it on every API
+# call. All repo/history/watch reads and writes are scoped to it, so
+# another person opening the dashboard sees a fresh, empty workspace.
+# This is session privacy, not account authentication.
+_SESSION_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
+_SESSION_MESSAGE = ("Your browser session could not be verified. "
+                    "Please refresh the page and try again.")
+
+
+def _valid_session(value: str | None) -> str:
+    if not value or not _SESSION_RE.match(value):
+        raise HTTPException(status_code=400, detail=_SESSION_MESSAGE)
+    return value
+
+
+def require_session(
+        x_changemind_session: str | None = Header(None)) -> str:
+    return _valid_session(x_changemind_session)
+
+
+def _repo_or_404(repo_id: int, session_id: str | None = None) -> dict:
+    repo = get_db().get_repo(repo_id, session_id=session_id)
     if not repo:
         raise HTTPException(status_code=404, detail="Repository not found.")
     return repo
@@ -217,7 +240,7 @@ def _repo_payload(repo: dict, include_commits: bool = True) -> dict:
     settings = get_settings()
     path = Path(repo["local_path"])
     payload = {key: value for key, value in repo.items()
-               if key != "local_path"}
+               if key not in ("local_path", "session_id")}
     payload["full_name"] = f"{repo['owner']}/{repo['repo']}"
     payload["watch"] = get_watch().status(repo["id"])
     if path.is_dir():
@@ -239,13 +262,16 @@ def _repo_payload(repo: dict, include_commits: bool = True) -> dict:
     return payload
 
 
-def _connect(url: str, branch: str | None, progress=None) -> dict:
+def _connect(url: str, branch: str | None, session_id: str,
+             progress=None) -> dict:
     settings = get_settings()
     if progress:
         progress("validate", "Validating repository…")
     ref = parse_github_url(url)
-    existing = get_db().get_repo_by_name(ref.owner, ref.repo)
-    cached = Path(existing["local_path"]) if existing else None
+    # Reuse the on-disk clone if any session fetched it before (speed
+    # only); the visible repo entry belongs to this session alone.
+    cached_path = get_db().find_cached_clone_path(ref.owner, ref.repo)
+    cached = Path(cached_path) if cached_path else None
     path = clone_or_update(ref, settings, branch=branch, progress=progress,
                            cached_path=cached)
     if progress:
@@ -256,7 +282,8 @@ def _connect(url: str, branch: str | None, progress=None) -> dict:
     repo = get_db().upsert_repo(
         owner=ref.owner, repo=ref.repo, html_url=ref.html_url,
         clone_url=ref.clone_url, local_path=str(path),
-        default_branch=default, current_branch=current, head_sha=head)
+        default_branch=default, current_branch=current, head_sha=head,
+        session_id=session_id)
     if progress:
         progress("done", f"Connected to {ref.full_name}.")
     return _repo_payload(repo)
@@ -303,7 +330,7 @@ def _analyze_repo_commit(repo_id: int, path: Path, sha: str, branch: str,
         report, repo_id=repo_id, source="github",
         repo_full_name=f"{repo['owner']}/{repo['repo']}", branch=branch,
         commit_sha=info["sha"], commit_message=info["message"],
-        trigger=trigger)
+        trigger=trigger, session_id=repo.get("session_id"))
     report["analysis_id"] = analysis_id
     return report
 
@@ -372,10 +399,13 @@ def dashboard() -> FileResponse:
 
 @app.get("/health")
 @app.get("/api/health")
-def health() -> dict:
-    settings = get_settings()
+def health(x_changemind_session: str | None = Header(None)) -> dict:
+    session = (x_changemind_session
+               if x_changemind_session
+               and _SESSION_RE.match(x_changemind_session) else None)
     return {"status": "ok", "tool": "ChangeMind AI", "version": __version__,
-            "repos_connected": len(get_db().list_repos())}
+            "repos_connected": (len(get_db().list_repos(session_id=session))
+                                if session else 0)}
 
 
 @app.get("/api/config")
@@ -418,53 +448,65 @@ def evaluation_results() -> dict:
 # Repositories
 # --------------------------------------------------------------------------
 @app.post("/api/repos/connect")
-def connect_repo(request: ConnectRequest) -> JSONResponse:
-    return JSONResponse(_connect(request.url, request.branch))
+def connect_repo(request: ConnectRequest,
+                 session: str = Depends(require_session)) -> JSONResponse:
+    return JSONResponse(_connect(request.url, request.branch, session))
 
 
 @app.get("/api/repos/connect/stream")
 def connect_repo_stream(url: str = Query(...),
-                        branch: str | None = Query(None)):
-    return _sse(lambda progress: _connect(url, branch, progress=progress),
+                        branch: str | None = Query(None),
+                        session: str = Query(...)):
+    # EventSource cannot set headers, so the session id rides as a
+    # query parameter on streamed endpoints (validated the same way).
+    session = _valid_session(session)
+    return _sse(lambda progress: _connect(url, branch, session,
+                                          progress=progress),
                 fallback=PREPARE_FAILED_MESSAGE)
 
 
 @app.get("/api/repos")
-def list_repos() -> dict:
+def list_repos(session: str = Depends(require_session)) -> dict:
     return {"repos": [_repo_payload(r, include_commits=False)
-                      for r in get_db().list_repos()]}
+                      for r in get_db().list_repos(session_id=session)]}
 
 
 @app.get("/api/repos/{repo_id}")
-def repo_detail(repo_id: int) -> dict:
-    return _repo_payload(_repo_or_404(repo_id))
+def repo_detail(repo_id: int,
+                session: str = Depends(require_session)) -> dict:
+    return _repo_payload(_repo_or_404(repo_id, session))
 
 
 @app.delete("/api/repos/{repo_id}")
-def delete_repo(repo_id: int, delete_clone: bool = Query(False)) -> dict:
-    repo = _repo_or_404(repo_id)
+def delete_repo(repo_id: int, delete_clone: bool = Query(False),
+                session: str = Depends(require_session)) -> dict:
+    repo = _repo_or_404(repo_id, session)
     clone_deleted = False
-    if delete_clone:
+    # Only remove the cached clone when no other session uses it.
+    if delete_clone and get_db().count_repos_with_path(
+            repo["local_path"]) <= 1:
         clone_deleted = remove_cached_clone(Path(repo["local_path"]),
                                             get_settings())
         if not clone_deleted:
             log.warning("could not remove cached copy for repo %s",
                         repo_id)
-    get_db().delete_repo(repo_id)
+    get_db().delete_repo(repo_id, session_id=session)
     return {"deleted": True, "repo_id": repo_id,
             "clone_deleted": clone_deleted}
 
 
 @app.post("/api/repos/{repo_id}/refresh")
-def refresh_repo(repo_id: int) -> dict:
-    repo = _repo_or_404(repo_id)
-    return _connect(repo["html_url"], repo["current_branch"])
+def refresh_repo(repo_id: int,
+                 session: str = Depends(require_session)) -> dict:
+    repo = _repo_or_404(repo_id, session)
+    return _connect(repo["html_url"], repo["current_branch"], session)
 
 
 @app.post("/api/repos/{repo_id}/branch")
-def switch_branch(repo_id: int, request: BranchRequest) -> dict:
+def switch_branch(repo_id: int, request: BranchRequest,
+                  session: str = Depends(require_session)) -> dict:
     settings = get_settings()
-    repo = _repo_or_404(repo_id)
+    repo = _repo_or_404(repo_id, session)
     branch = validate_branch(request.branch)
     ref = RepoRef(owner=repo["owner"], repo=repo["repo"])
     path = clone_or_update(ref, settings, branch=branch,
@@ -487,8 +529,9 @@ def _existing_clone_path(repo: dict) -> Path:
 
 @app.get("/api/repos/{repo_id}/commits")
 def repo_commits(repo_id: int, branch: str | None = Query(None),
-                 limit: int = Query(30)) -> dict:
-    repo = _repo_or_404(repo_id)
+                 limit: int = Query(30),
+                 session: str = Depends(require_session)) -> dict:
+    repo = _repo_or_404(repo_id, session)
     path = _existing_clone_path(repo)
     use_branch = validate_branch(branch) if branch else repo["current_branch"]
     return {"branch": use_branch,
@@ -497,9 +540,10 @@ def repo_commits(repo_id: int, branch: str | None = Query(None),
 
 
 @app.get("/api/repos/{repo_id}/commits/{sha}")
-def repo_commit_detail(repo_id: int, sha: str) -> dict:
+def repo_commit_detail(repo_id: int, sha: str,
+                       session: str = Depends(require_session)) -> dict:
     settings = get_settings()
-    repo = _repo_or_404(repo_id)
+    repo = _repo_or_404(repo_id, session)
     path = _existing_clone_path(repo)
     validate_sha(sha)
     return {"commit": _commit_info(path, sha),
@@ -525,8 +569,9 @@ def _prepare_repo_for_analysis(repo: dict, branch: str | None) -> tuple[Path, st
 
 
 @app.post("/api/repos/{repo_id}/analyze")
-def analyze_repo(repo_id: int, request: AnalyzeRepoRequest) -> JSONResponse:
-    repo = _repo_or_404(repo_id)
+def analyze_repo(repo_id: int, request: AnalyzeRepoRequest,
+                 session: str = Depends(require_session)) -> JSONResponse:
+    repo = _repo_or_404(repo_id, session)
     path, branch = _prepare_repo_for_analysis(repo, request.branch)
     if request.changed_files is not None:
         cleaned = [str(c).strip() for c in request.changed_files
@@ -554,7 +599,7 @@ def analyze_repo(repo_id: int, request: AnalyzeRepoRequest) -> JSONResponse:
         report["analysis_id"] = get_db().save_analysis(
             report, repo_id=repo_id, source="github",
             repo_full_name=f"{repo['owner']}/{repo['repo']}", branch=branch,
-            trigger="manual-custom")
+            trigger="manual-custom", session_id=session)
         return JSONResponse(report)
     sha = request.commit_sha or head_sha(path, get_settings())
     trigger = "manual" if request.commit_sha else "latest"
@@ -566,9 +611,12 @@ def analyze_repo(repo_id: int, request: AnalyzeRepoRequest) -> JSONResponse:
 def analyze_repo_stream(repo_id: int,
                         commit_sha: str | None = Query(None),
                         branch: str | None = Query(None),
-                        top: int = Query(50)):
+                        top: int = Query(50),
+                        session: str = Query(...)):
+    session = _valid_session(session)
+
     def run(progress):
-        repo = _repo_or_404(repo_id)
+        repo = _repo_or_404(repo_id, session)
         progress("prepare", "Preparing repository…")
         path, use_branch = _prepare_repo_for_analysis(repo, branch)
         sha = commit_sha or head_sha(path, get_settings())
@@ -579,7 +627,8 @@ def analyze_repo_stream(repo_id: int,
 
 
 @app.post("/api/analyze/local")
-def analyze_local(request: AnalyzeLocalRequest) -> JSONResponse:
+def analyze_local(request: AnalyzeLocalRequest,
+                  session: str = Depends(require_session)) -> JSONResponse:
     path = Path(request.project_path).expanduser()
     if not path.is_absolute():
         path = (ROOT / path).resolve()
@@ -607,14 +656,16 @@ def analyze_local(request: AnalyzeLocalRequest) -> JSONResponse:
             detail=user_message_for_exception(
                 exc, ANALYSIS_FAILED_MESSAGE)) from exc
     report["analysis_id"] = get_db().save_analysis(
-        report, source="local", repo_full_name=path.name or "Local project", trigger="manual")
+        report, source="local", repo_full_name=path.name or "Local project",
+        trigger="manual", session_id=session)
     return JSONResponse(report)
 
 
 @app.post("/api/analyze/zip")
 async def analyze_zip(file: UploadFile = File(...),
                       changed_files: str = Form("[]"),
-                      top: int = Form(50)) -> JSONResponse:
+                      top: int = Form(50),
+                      session: str = Depends(require_session)) -> JSONResponse:
     if not (file.filename or "").lower().endswith(".zip"):
         raise HTTPException(status_code=400,
                             detail="Please upload a ZIP file.")
@@ -645,15 +696,17 @@ async def analyze_zip(file: UploadFile = File(...),
                 detail=user_message_for_exception(
                     exc, ANALYSIS_FAILED_MESSAGE)) from exc
     report["analysis_id"] = get_db().save_analysis(
-        report, source="zip", repo_full_name=Path(file.filename or "upload.zip").name,
-        trigger="manual")
+        report, source="zip",
+        repo_full_name=Path(file.filename or "upload.zip").name,
+        trigger="manual", session_id=session)
     return JSONResponse(report)
 
 
 # Legacy v0.1 aliases
 @app.post("/analyze")
-def analyze_legacy(request: AnalyzeLocalRequest) -> JSONResponse:
-    return analyze_local(request)
+def analyze_legacy(request: AnalyzeLocalRequest,
+                   session: str = Depends(require_session)) -> JSONResponse:
+    return analyze_local(request, session)
 
 
 # --------------------------------------------------------------------------
@@ -661,13 +714,23 @@ def analyze_legacy(request: AnalyzeLocalRequest) -> JSONResponse:
 # --------------------------------------------------------------------------
 @app.get("/api/analyses")
 def list_analyses(repo_id: int | None = Query(None),
-                  limit: int = Query(50)) -> dict:
-    return {"analyses": get_db().list_analyses(repo_id=repo_id, limit=limit)}
+                  limit: int = Query(50),
+                  session: str = Depends(require_session)) -> dict:
+    return {"analyses": get_db().list_analyses(
+        repo_id=repo_id, limit=limit, session_id=session)}
+
+
+@app.delete("/api/history")
+def clear_history(session: str = Depends(require_session)) -> dict:
+    """Remove this session's repos, history and watch state only."""
+    removed = get_db().clear_session(session)
+    return {"cleared": True, **removed}
 
 
 @app.get("/api/analyses/{analysis_id}")
-def get_analysis(analysis_id: int) -> dict:
-    item = get_db().get_analysis(analysis_id)
+def get_analysis(analysis_id: int,
+                 session: str = Depends(require_session)) -> dict:
+    item = get_db().get_analysis(analysis_id, session_id=session)
     if not item:
         raise HTTPException(status_code=404,
                             detail="Analysis not found.")
@@ -675,8 +738,9 @@ def get_analysis(analysis_id: int) -> dict:
 
 
 @app.delete("/api/analyses/{analysis_id}")
-def delete_analysis(analysis_id: int) -> dict:
-    if not get_db().delete_analysis(analysis_id):
+def delete_analysis(analysis_id: int,
+                    session: str = Depends(require_session)) -> dict:
+    if not get_db().delete_analysis(analysis_id, session_id=session):
         raise HTTPException(status_code=404,
                             detail="Analysis not found.")
     return {"deleted": True, "analysis_id": analysis_id}
@@ -686,9 +750,10 @@ def delete_analysis(analysis_id: int) -> dict:
 # Live watch
 # --------------------------------------------------------------------------
 @app.post("/api/repos/{repo_id}/watch")
-def set_watch(repo_id: int, request: WatchRequest) -> dict:
+def set_watch(repo_id: int, request: WatchRequest,
+              session: str = Depends(require_session)) -> dict:
     settings = get_settings()
-    repo = _repo_or_404(repo_id)
+    repo = _repo_or_404(repo_id, session)
     branch = (validate_branch(request.branch) if request.branch
               else repo.get("watch_branch") or repo["current_branch"])
     interval = request.interval_s or settings.watch_poll_seconds
@@ -703,13 +768,15 @@ def set_watch(repo_id: int, request: WatchRequest) -> dict:
 
 
 @app.get("/api/repos/{repo_id}/watch")
-def watch_status(repo_id: int) -> dict:
-    _repo_or_404(repo_id)
+def watch_status(repo_id: int,
+                 session: str = Depends(require_session)) -> dict:
+    _repo_or_404(repo_id, session)
     return get_watch().status(repo_id)
 
 
 @app.post("/api/repos/{repo_id}/watch/check-now")
-def watch_check_now(repo_id: int) -> dict:
-    repo = _repo_or_404(repo_id)
+def watch_check_now(repo_id: int,
+                    session: str = Depends(require_session)) -> dict:
+    repo = _repo_or_404(repo_id, session)
     result = get_watch().check_repo(repo)
     return {"result": result, "watch": get_watch().status(repo_id)}

@@ -45,8 +45,9 @@ and analyzed automatically.
   affected, ordered first, with copyable Gradle commands
 - **Live Watch** — new commits on a watched branch are detected by
   polling and analyzed automatically
-- **Analysis history** — past reports are stored locally and can be
-  reopened at any time
+- **Private session history** — connected repositories and past
+  reports belong to your browser session only; another person opening
+  the dashboard sees a fresh, empty workspace, never your history
 - **Adjustable scoring weights** — re-rank a report live from the
   Settings view
 - **Safe by design** — repository code is read as text and never
@@ -182,6 +183,15 @@ Analysis history is stored in a local SQLite database under the
 data directory, created automatically on first run. The data
 directory is a disposable cache and can be deleted at any time.
 
+**History privacy:** each browser tab gets a random session id, and
+connected repositories, analysis history and Live Watch state are
+scoped to that session on the server. A different user, browser or
+tab starts with an empty history and cannot open another session's
+repositories or reports; **Clear history** in the History view removes
+your session's records. This is session privacy, not account
+authentication — anyone using the same open tab shares that session,
+and user accounts remain future work.
+
 ## Project structure
 
 ```
@@ -253,7 +263,9 @@ metrics. Grid-search weight tuning on the older half of cases found
 no meaningful improvement over the shipped weights on the held-out
 newer half, so the defaults were kept. Full methodology, per-repo
 results and limitations: [docs/evaluation.md](docs/evaluation.md).
-The dashboard **Evaluation** view shows the same published results,
+The dashboard **Evaluation** view shows the same published results
+as graphs — method comparison across all four metrics and hybrid
+F1@10 per repository — above the full tables,
 and you can reproduce the benchmark on any public repository:
 
 ```bash
@@ -317,7 +329,10 @@ before submitting.
 
 - Evaluation harness and benchmark on 129 real commits from four
   public Android repositories, with baselines, weight tuning and a
-  dashboard Evaluation view (see `docs/evaluation.md`).
+  dashboard Evaluation view with graphs (see `docs/evaluation.md`).
+- History is private per browser session: connected repositories and
+  past analyses are never shown to another user, with a Clear history
+  option in the History view.
 - Professional cleanup: real repositories only, clean error
   messages, and a maintained project README.
 - Reconnecting a repository recovers cleanly when an incomplete
