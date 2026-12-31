@@ -26,6 +26,16 @@ Protocol (also documented in docs/evaluation.md):
 - Every method ranks the same candidate set (all parent-tree source
   files except the seed): keyword name/token match, structural-only,
   semantic-only (TF-IDF), history-only, and the hybrid combination.
+  When CodeBERT scoring is requested, semantic-only (CodeBERT) and
+  hybrid (CodeBERT) rank the identical cases and candidates, with
+  embeddings computed from parent-tree content only.
+- CodeBERT adoption rule (predeclared before benchmark results are
+  seen): CodeBERT is recommended for accuracy only if hybrid
+  (CodeBERT) F1@10 beats hybrid (TF-IDF) by at least 0.01 on the full
+  case set and MRR does not regress by more than 0.01. Even then the
+  shipped default stays TF-IDF, because the CodeBERT install (torch
+  plus model download) is hundreds of megabytes; CodeBERT remains the
+  documented opt-in for users who want the measured gain.
 - Weight tuning grid-searches the structural/semantic/history simplex
   (step 0.1) on the older half of cases (validation, by commit date,
   pooled across repositories) maximizing F1@10, tie-broken by MRR and
@@ -58,7 +68,8 @@ from .java_parser import parse_java
 from .kotlin_parser import parse_kotlin
 from .models import FileNode
 from .scoring import DEFAULT_WEIGHTS, hybrid_risk, normalize_weights
-from .semantic import tokenize
+from .semantic import (DEFAULT_CODEBERT_MODEL, CodeBERTSemanticEngine,
+                       SemanticBackendUnavailable, tokenize)
 from .xml_parser import parse_xml
 
 log = logging.getLogger("changemind.evaluation")
@@ -69,14 +80,19 @@ HISTORY_COMMITS = 500
 MIN_COMMIT_DATE = "2019-01-01"
 MIN_PRIOR_COMMITS = 20
 METHODS = ("keyword", "structural", "semantic", "history", "hybrid")
+CODEBERT_METHODS = ("semantic_codebert", "hybrid_codebert")
 METHOD_LABELS = {
     "keyword": "Keyword",
     "structural": "Structural only",
     "semantic": "Semantic only (TF-IDF)",
+    "semantic_codebert": "Semantic only (CodeBERT)",
     "history": "History only",
-    "hybrid": "Hybrid (shipped weights)",
+    "hybrid": "Hybrid (TF-IDF, shipped weights)",
+    "hybrid_codebert": "Hybrid (CodeBERT, shipped weights)",
     "hybrid_tuned": "Hybrid (tuned weights)",
 }
+CODEBERT_F1_MARGIN = 0.01
+CODEBERT_MRR_TOLERANCE = 0.01
 _EXTRA_SKIP_SEGMENTS = {"vendor", "third_party", "thirdparty", "generated",
                         "build", ".gradle", "node_modules"}
 
@@ -136,8 +152,9 @@ class EvalCase:
     date: str
     seed: str
     ground_truth: list[str]
-    # path -> (structural, semantic, history, keyword)
-    scores: dict[str, tuple[float, float, float, float]]
+    # path -> (structural, semantic TF-IDF, history, keyword,
+    #          semantic CodeBERT or None when not benchmarked)
+    scores: dict[str, tuple]
     candidates: int
 
 
@@ -186,6 +203,7 @@ class _SnapshotCache:
     def __init__(self) -> None:
         self.nodes: dict[tuple[str, str], FileNode] = {}
         self.tokens: dict[str, Counter] = {}
+        self.contents: dict[str, str] = {}
 
     def node(self, path: str, blob: str, content: str) -> FileNode:
         key = (path, blob)
@@ -202,6 +220,8 @@ class _SnapshotCache:
             self.nodes[key] = node
         if blob not in self.tokens:
             self.tokens[blob] = Counter(tokenize(content))
+        if content and blob not in self.contents:
+            self.contents[blob] = content
         return node
 
 
@@ -298,6 +318,30 @@ def _semantic_scores(seed: str, nodes: dict[str, FileNode],
     return scores
 
 
+def _codebert_scores(seed: str, blobs: dict[str, str],
+                     cache: _SnapshotCache, cache_dir,
+                     model_name: str, encoder=None) -> dict[str, float]:
+    """CodeBERT cosine of every file against the seed (parent tree only).
+
+    Documents are keyed by blob sha so identical content at several
+    paths is embedded once; the on-disk embedding cache is shared
+    across cases and repositories, so each unique file version is
+    embedded at most once per benchmark run.
+    """
+    documents = {blob: cache.contents.get(blob, "")
+                 for blob in set(blobs.values())}
+    engine = CodeBERTSemanticEngine(
+        documents, model_name=model_name, cache_dir=cache_dir,
+        encoder=encoder)
+    try:
+        engine.warm_up()
+    except SemanticBackendUnavailable as exc:
+        raise GitError(exc.user_message) from exc
+    seed_blob = blobs[seed]
+    return {path: round(engine.similarity(seed_blob, blob), 4)
+            for path, blob in blobs.items() if path != seed}
+
+
 def _keyword_scores(seed: str, nodes: dict[str, FileNode]) -> dict[str, float]:
     seed_node = nodes[seed]
     seed_text = " ".join([Path(seed).stem, *seed_node.class_names])
@@ -330,8 +374,10 @@ def _history_scores(chain: list[_Commit], index: int,
 
 
 def collect_cases(project: Path, repo_name: str, max_cases: int = 40,
-                  ref: str = "HEAD",
-                  progress=None) -> tuple[list[EvalCase], dict]:
+                  ref: str = "HEAD", progress=None,
+                  codebert_cache_dir=None,
+                  codebert_model: str = DEFAULT_CODEBERT_MODEL,
+                  codebert_encoder=None) -> tuple[list[EvalCase], dict]:
     """Build leakage-safe evaluation cases from a local Git repository."""
     if not project.is_dir():
         raise GitError("The selected repository folder could not be found.")
@@ -394,11 +440,17 @@ def collect_cases(project: Path, repo_name: str, max_cases: int = 40,
         semantic = _semantic_scores(seed, nodes, blobs, cache)
         keyword = _keyword_scores(seed, nodes)
         history = _history_scores(chain, index, seed)
+        codebert: dict[str, float] = {}
+        if codebert_cache_dir is not None or codebert_encoder is not None:
+            codebert = _codebert_scores(
+                seed, blobs, cache, codebert_cache_dir, codebert_model,
+                encoder=codebert_encoder)
         scores = {
             path: (float(structural.get(path, {}).get("score", 0.0)),
                    semantic.get(path, 0.0),
                    history.get(path, 0.0),
-                   keyword.get(path, 0.0))
+                   keyword.get(path, 0.0),
+                   codebert.get(path) if codebert else None)
             for path in nodes if path != seed
         }
         cases.append(EvalCase(
@@ -420,11 +472,14 @@ def rank_case(case: EvalCase, method: str,
     """Ranked candidate paths for one method; ties broken by path."""
     norm = normalize_weights(weights)
     column = {"structural": 0, "semantic": 1, "history": 2,
-              "keyword": 3}.get(method)
+              "keyword": 3, "semantic_codebert": 4}.get(method)
     if column is not None:
-        keyed = [(-vals[column], path) for path, vals in case.scores.items()]
-    else:  # hybrid / hybrid_tuned
-        keyed = [(-hybrid_risk(vals[0], vals[1], vals[2], norm), path)
+        keyed = [(-(vals[column] or 0.0), path)
+                 for path, vals in case.scores.items()]
+    else:  # hybrid / hybrid_tuned / hybrid_codebert
+        semantic_column = 4 if method == "hybrid_codebert" else 1
+        keyed = [(-hybrid_risk(vals[0], vals[semantic_column] or 0.0,
+                                vals[2], norm), path)
                  for path, vals in case.scores.items()]
     keyed.sort()
     return [path for _neg, path in keyed]
@@ -447,7 +502,8 @@ def method_metrics(cases: list[EvalCase], method: str,
             **{k: round(v / len(cases), 4) for k, v in totals.items()}}
 
 
-def grid_search(cases: list[EvalCase]) -> tuple[dict, dict]:
+def grid_search(cases: list[EvalCase],
+                method: str = "hybrid") -> tuple[dict, dict]:
     """Best simplex weights (step 0.1) by F1@10, then MRR, then default."""
     best_weights, best_key, best_metrics = None, None, None
     for s10 in range(11):
@@ -455,7 +511,7 @@ def grid_search(cases: list[EvalCase]) -> tuple[dict, dict]:
             h10 = 10 - s10 - e10
             weights = {"structural": s10 / 10, "semantic": e10 / 10,
                        "history": h10 / 10}
-            metrics = method_metrics(cases, "hybrid", weights)
+            metrics = method_metrics(cases, method, weights)
             distance = sum(abs(weights[k] - DEFAULT_WEIGHTS[k])
                            for k in weights)
             key = (metrics["f1_at_10"], metrics["mrr"], -distance)
@@ -479,14 +535,29 @@ def _split(cases: list[EvalCase]) -> tuple[list[EvalCase], list[EvalCase]]:
 
 
 def benchmark(repositories: list[dict], cases_per_repo: int = 40,
-              progress=None) -> dict:
-    """Run the full benchmark. Each repository dict: name, path, url."""
+              progress=None, codebert_cache_dir=None,
+              codebert_model: str = DEFAULT_CODEBERT_MODEL,
+              codebert_encoder=None) -> dict:
+    """Run the full benchmark. Each repository dict: name, path, url.
+
+    A repository dict may carry ``max_cases`` to override
+    ``cases_per_repo``. When ``codebert_cache_dir`` (or a test encoder)
+    is given, CodeBERT semantic and hybrid methods are benchmarked on
+    the identical cases and candidates.
+    """
+    with_codebert = (codebert_cache_dir is not None
+                     or codebert_encoder is not None)
+    methods = METHODS + CODEBERT_METHODS if with_codebert else METHODS
     all_cases: list[EvalCase] = []
     repo_rows = []
     for repo in repositories:
         cases, meta = collect_cases(
             Path(repo["path"]), repo["name"],
-            max_cases=cases_per_repo, progress=progress)
+            max_cases=int(repo.get("max_cases", cases_per_repo)),
+            progress=progress,
+            codebert_cache_dir=codebert_cache_dir,
+            codebert_model=codebert_model,
+            codebert_encoder=codebert_encoder)
         all_cases.extend(cases)
         dates = sorted(c.date for c in cases)
         repo_rows.append({
@@ -501,19 +572,53 @@ def benchmark(repositories: list[dict], cases_per_repo: int = 40,
                 sum(c.candidates for c in cases) / len(cases), 1)
             if cases else 0.0,
             **meta,
-            "methods": {m: method_metrics(cases, m) for m in METHODS},
+            "methods": {m: method_metrics(cases, m) for m in methods},
         })
+    aggregate = {m: method_metrics(all_cases, m) for m in methods}
+    # Predeclared CodeBERT adoption rule (see module docstring): the
+    # winning semantic backend is CodeBERT only on a clear F1 gain
+    # without a material MRR regression; otherwise TF-IDF.
+    codebert_comparison = None
+    winning_method = "hybrid"
+    if with_codebert and all_cases:
+        f1_delta = round(aggregate["hybrid_codebert"]["f1_at_10"]
+                         - aggregate["hybrid"]["f1_at_10"], 4)
+        mrr_delta = round(aggregate["hybrid_codebert"]["mrr"]
+                          - aggregate["hybrid"]["mrr"], 4)
+        rule_met = (f1_delta >= CODEBERT_F1_MARGIN
+                    and mrr_delta >= -CODEBERT_MRR_TOLERANCE)
+        if rule_met:
+            winning_method = "hybrid_codebert"
+        codebert_comparison = {
+            "model": codebert_model,
+            "rule": "Recommend CodeBERT for accuracy only if hybrid "
+                    "(CodeBERT) F1@10 beats hybrid (TF-IDF) by >= 0.01 "
+                    "on the full case set and MRR does not regress by "
+                    "more than 0.01",
+            "f1_at_10_delta": f1_delta,
+            "mrr_delta": mrr_delta,
+            "rule_met": rule_met,
+            "recommended_semantic_backend": (
+                "codebert" if rule_met else "tfidf"),
+            "shipped_default": "tfidf",
+            "default_reason": "TF-IDF stays the shipped default "
+                              "because it needs no extra install; "
+                              "CodeBERT requires torch plus a model "
+                              "download (hundreds of megabytes) and "
+                              "is slower per analysis, so it is an "
+                              "opt-in setting.",
+        }
     validation, test = _split(all_cases)
-    tuned_weights, tuned_validation = grid_search(validation)
-    current_validation = method_metrics(validation, "hybrid")
-    current_test = method_metrics(test, "hybrid")
-    tuned_test = method_metrics(test, "hybrid", tuned_weights)
+    tuned_weights, tuned_validation = grid_search(validation,
+                                                  winning_method)
+    current_validation = method_metrics(validation, winning_method)
+    current_test = method_metrics(test, winning_method)
+    tuned_test = method_metrics(test, winning_method, tuned_weights)
     adopt = (tuned_validation["f1_at_10"]
              >= current_validation["f1_at_10"] + 0.01
              and tuned_test["f1_at_10"] >= current_test["f1_at_10"])
-    aggregate = {m: method_metrics(all_cases, m) for m in METHODS}
     aggregate["hybrid_tuned"] = method_metrics(
-        all_cases, "hybrid", tuned_weights)
+        all_cases, winning_method, tuned_weights)
     return {
         "tool": "ChangeMind AI",
         "version": __version__,
@@ -541,7 +646,24 @@ def benchmark(repositories: list[dict], cases_per_repo: int = 40,
             "adoption_rule": "Adopt tuned weights only if validation "
                              "F1@10 improves by >= 0.01 and test F1@10 "
                              "does not regress",
+            "semantic_backends": "TF-IDF identifier-token cosine"
+                                 + (f" and CodeBERT embeddings "
+                                    f"({codebert_model}) computed from "
+                                    f"parent-tree content only, ranked "
+                                    f"on identical cases/candidates"
+                                    if with_codebert else
+                                    " (CodeBERT not benchmarked in "
+                                    "this run)"),
+            "codebert_adoption_rule": "Recommend CodeBERT for "
+                                      "accuracy only if hybrid "
+                                      "(CodeBERT) F1@10 beats hybrid "
+                                      "(TF-IDF) by >= 0.01 on the full "
+                                      "case set and MRR does not "
+                                      "regress by more than 0.01; the "
+                                      "shipped default stays TF-IDF "
+                                      "for a light install either way",
         },
+        "codebert_comparison": codebert_comparison,
         "repositories": repo_rows,
         "aggregate": {
             "cases": len(all_cases),
@@ -551,6 +673,9 @@ def benchmark(repositories: list[dict], cases_per_repo: int = 40,
             "methods": aggregate,
         },
         "weight_tuning": {
+            "semantic_backend": ("codebert"
+                                 if winning_method == "hybrid_codebert"
+                                 else "tfidf"),
             "validation_cases": len(validation),
             "test_cases": len(test),
             "current_weights": DEFAULT_WEIGHTS,
@@ -565,6 +690,9 @@ def benchmark(repositories: list[dict], cases_per_repo: int = 40,
             "repo": c.repo, "commit": c.commit[:12], "date": c.date,
             "seed": c.seed, "ground_truth": c.ground_truth,
             "hybrid_top_10": rank_case(c, "hybrid")[:10],
+            **({"hybrid_codebert_top_10":
+                rank_case(c, "hybrid_codebert")[:10]}
+               if with_codebert else {}),
         } for c in sorted(all_cases, key=lambda c: (c.repo, c.date))],
     }
 
@@ -611,6 +739,13 @@ def render_markdown(results: dict) -> str:
         lines.append(f"| {name} | {repo['cases']} | {span} "
                      f"| {repo['mean_ground_truth']} "
                      f"| {repo['mean_candidates']} |")
+    selection = results.get("repository_selection")
+    if selection:
+        lines += ["", "Repository selection was fixed before any "
+                  "scores were computed, using eligibility and size "
+                  "only:", ""]
+        for entry in selection:
+            lines.append(f"- {entry}")
     lines += ["",
               f"Total: **{agg['cases']} cases**, mean ground-truth size "
               f"{agg['mean_ground_truth']} files.",
@@ -619,11 +754,54 @@ def render_markdown(results: dict) -> str:
     for repo in results["repositories"]:
         lines += ["", f"### {repo['name']} ({repo['cases']} cases)", ""]
         lines += _metrics_table(repo["methods"])
+    comparison = results.get("codebert_comparison")
+    subset = results.get("codebert_subset")
+    if subset:
+        lines += [
+            "", "## CodeBERT versus TF-IDF (subset)", "",
+            f"CodeBERT was benchmarked on a {subset['cases']}-case "
+            f"subset ({', '.join(subset['repositories'])}) where "
+            "embeddings were already computed; extending CodeBERT to "
+            "the full case set is deferred future work, so this "
+            "comparison is provisional and must not be read as a "
+            "full-benchmark result. Both backends rank identical "
+            "cases and candidates within the subset.",
+            "",
+        ]
+        lines += _metrics_table(subset["methods"])
+        lines += [""]
+    if comparison:
+        lines += [
+            "" if subset else "## CodeBERT versus TF-IDF",
+            f"Model: `{comparison['model']}`, embeddings from "
+            "parent-tree content only, identical cases and candidates "
+            "for both backends.",
+            "",
+            f"- Hybrid F1@10 delta (CodeBERT - TF-IDF): "
+            f"{comparison['f1_at_10_delta']:+.4f}",
+            f"- Hybrid MRR delta (CodeBERT - TF-IDF): "
+            f"{comparison['mrr_delta']:+.4f}",
+            f"- Predeclared rule: {comparison['rule']}.",
+            f"- Rule met: {'yes' if comparison['rule_met'] else 'no'}. "
+            f"Recommended semantic backend: "
+            f"{comparison['recommended_semantic_backend']}. "
+            f"{comparison['default_reason']}",
+        ]
+        run = results.get("benchmark_run")
+        if run:
+            lines.append(
+                f"- Benchmark wall time: {run['elapsed_seconds']}s "
+                f"including {run['new_embeddings_computed']} newly "
+                f"computed document embeddings (CPU, BF16 autocast, "
+                f"chunk-level deduplication, embedding cache reused "
+                f"across cases).")
     cur, tuned = tuning["current_weights"], tuning["tuned_weights"]
     lines += [
         "", "## Weight tuning", "",
         f"Validation: {tuning['validation_cases']} older cases. "
-        f"Test: {tuning['test_cases']} newer held-out cases.",
+        f"Test: {tuning['test_cases']} newer held-out cases. "
+        f"Tuning uses the winning semantic backend "
+        f"({tuning.get('semantic_backend', 'tfidf')}).",
         "",
         f"- Shipped weights: structural {cur['structural']:.2f}, "
         f"semantic {cur['semantic']:.2f}, history {cur['history']:.2f} "
@@ -648,8 +826,17 @@ def render_markdown(results: dict) -> str:
         "- History has a structural advantage under this protocol: it "
         "predicts co-change from past co-change. Its score should not "
         "be read as impact understanding.",
-        "- Semantic similarity is TF-IDF over identifier tokens, not a "
-        "trained embedding model such as CodeBERT.",
+        ("- CodeBERT embeddings chunk each file (at most 14,400 "
+         "characters, mean-pooled), but the model's configuration "
+         "caps sequences at 128 tokens, so the encoder sees roughly "
+         "the first 375 characters of each 1,800-character chunk; "
+         "the model was also trained for code search, not impact "
+         "analysis, and XML layout files are outside its training "
+         "distribution. CodeBERT also costs a large optional install "
+         "and slower per-analysis runtime than TF-IDF."
+         if comparison else
+         "- Semantic similarity is TF-IDF over identifier tokens, not "
+         "a trained embedding model such as CodeBERT."),
         "- Parsers are lightweight: reflection, dependency injection "
         "and generated code can hide dependency edges; Kotlin/Compose "
         "support is type-reference based.",
@@ -689,12 +876,22 @@ def resolve_repository(raw: str, commits: int) -> tuple[Path, str, str]:
 
 def run_evaluation_cli(repo: str, commits: int = 40,
                        out: str | None = None,
-                       markdown: str | None = None) -> dict:
+                       markdown: str | None = None,
+                       semantic: str = "tfidf") -> dict:
     path, name, url = resolve_repository(repo, commits)
+    codebert_cache_dir = None
+    codebert_model = DEFAULT_CODEBERT_MODEL
+    if semantic in ("codebert", "both"):
+        from .config import load_settings
+        settings = load_settings()
+        codebert_cache_dir = settings.embedding_cache_dir
+        codebert_model = settings.semantic_model or DEFAULT_CODEBERT_MODEL
     results = benchmark(
         [{"name": name, "path": str(path), "url": url}],
         cases_per_repo=commits,
-        progress=lambda message: print(message))
+        progress=lambda message: print(message),
+        codebert_cache_dir=codebert_cache_dir,
+        codebert_model=codebert_model)
     if results["aggregate"]["cases"] == 0:
         raise GitError("No eligible commits were found to evaluate in "
                        "this repository. A repository with more "
@@ -734,10 +931,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", help="Write JSON results to this file")
     parser.add_argument("--markdown",
                         help="Write Markdown summary to this file")
+    parser.add_argument("--semantic", choices=("tfidf", "both"),
+                        default="tfidf",
+                        help="Also benchmark CodeBERT embeddings "
+                             "(needs the optional dependencies)")
     args = parser.parse_args(argv)
     try:
         run_evaluation_cli(args.repo, commits=args.commits, out=args.out,
-                           markdown=args.markdown)
+                           markdown=args.markdown,
+                           semantic=args.semantic)
     except (GitError, RepoError, ValueError, FileNotFoundError) as exc:
         print("Error: " + user_message_for_exception(
             exc, ANALYSIS_FAILED_MESSAGE), file=sys.stderr)

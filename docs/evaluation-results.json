@@ -9,7 +9,19 @@
     "candidates": "All parent-tree source files except the seed",
     "metrics": "Precision@5, Recall@10, MRR, F1@10 (harmonic mean of Precision@10 and Recall@10), averaged per case",
     "split": "Older half of cases per repository = validation (weight tuning), newer half = held-out test",
-    "adoption_rule": "Adopt tuned weights only if validation F1@10 improves by >= 0.01 and test F1@10 does not regress"
+    "adoption_rule": "Adopt tuned weights only if validation F1@10 improves by >= 0.01 and test F1@10 does not regress",
+    "semantic_backends": "TF-IDF identifier-token cosine (CodeBERT not benchmarked in this run)",
+    "codebert_adoption_rule": "Recommend CodeBERT for accuracy only if hybrid (CodeBERT) F1@10 beats hybrid (TF-IDF) by >= 0.01 on the full case set and MRR does not regress by more than 0.01; the shipped default stays TF-IDF for a light install either way"
+  },
+  "codebert_comparison": {
+    "model": "flax-sentence-embeddings/st-codesearch-distilroberta-base",
+    "rule": "Recommend CodeBERT for accuracy only if hybrid (CodeBERT) F1@10 beats hybrid (TF-IDF) by >= 0.01 on the full case set and MRR does not regress by more than 0.01",
+    "f1_at_10_delta": -0.0056,
+    "mrr_delta": -0.0189,
+    "rule_met": false,
+    "recommended_semantic_backend": "tfidf",
+    "shipped_default": "tfidf",
+    "default_reason": "TF-IDF stays the shipped default because it needs no extra install; CodeBERT requires torch plus a model download (hundreds of megabytes) and is slower per analysis, so it is an opt-in setting."
   },
   "repositories": [
     {
@@ -234,96 +246,266 @@
           "f1_at_10": 0.1997
         }
       }
+    },
+    {
+      "name": "zhanghai/MaterialFiles",
+      "url": "https://github.com/zhanghai/MaterialFiles",
+      "cases": 40,
+      "commit_date_range": [
+        "2019-02-13",
+        "2026-09-20"
+      ],
+      "mean_ground_truth": 2.88,
+      "mean_candidates": 662.4,
+      "history_commits": 2402,
+      "eligible_commits": 767,
+      "exclusions": {
+        "before_2019": 335,
+        "changed_source_out_of_range": 1246,
+        "fewer_than_two_existing_files": 53,
+        "merge_or_root": 1
+      },
+      "methods": {
+        "keyword": {
+          "cases": 40,
+          "precision_at_5": 0.105,
+          "recall_at_10": 0.2693,
+          "mrr": 0.2489,
+          "f1_at_10": 0.0877
+        },
+        "structural": {
+          "cases": 40,
+          "precision_at_5": 0.145,
+          "recall_at_10": 0.3619,
+          "mrr": 0.3705,
+          "f1_at_10": 0.1333
+        },
+        "semantic": {
+          "cases": 40,
+          "precision_at_5": 0.165,
+          "recall_at_10": 0.4916,
+          "mrr": 0.393,
+          "f1_at_10": 0.1757
+        },
+        "history": {
+          "cases": 40,
+          "precision_at_5": 0.15,
+          "recall_at_10": 0.4309,
+          "mrr": 0.2762,
+          "f1_at_10": 0.1549
+        },
+        "hybrid": {
+          "cases": 40,
+          "precision_at_5": 0.195,
+          "recall_at_10": 0.5248,
+          "mrr": 0.491,
+          "f1_at_10": 0.1974
+        }
+      }
+    },
+    {
+      "name": "tuskyapp/Tusky",
+      "url": "https://github.com/tuskyapp/Tusky",
+      "cases": 39,
+      "commit_date_range": [
+        "2019-02-13",
+        "2025-03-22"
+      ],
+      "mean_ground_truth": 3.67,
+      "mean_candidates": 607.3,
+      "history_commits": 3537,
+      "eligible_commits": 697,
+      "exclusions": {
+        "before_2019": 809,
+        "changed_source_out_of_range": 1380,
+        "fewer_than_two_existing_files": 11,
+        "merge_or_root": 640,
+        "seed_not_in_parent_snapshot": 1
+      },
+      "methods": {
+        "keyword": {
+          "cases": 39,
+          "precision_at_5": 0.0769,
+          "recall_at_10": 0.2491,
+          "mrr": 0.2951,
+          "f1_at_10": 0.0728
+        },
+        "structural": {
+          "cases": 39,
+          "precision_at_5": 0.0974,
+          "recall_at_10": 0.2483,
+          "mrr": 0.2866,
+          "f1_at_10": 0.0968
+        },
+        "semantic": {
+          "cases": 39,
+          "precision_at_5": 0.1179,
+          "recall_at_10": 0.2775,
+          "mrr": 0.3098,
+          "f1_at_10": 0.1018
+        },
+        "history": {
+          "cases": 39,
+          "precision_at_5": 0.1538,
+          "recall_at_10": 0.394,
+          "mrr": 0.4157,
+          "f1_at_10": 0.1441
+        },
+        "hybrid": {
+          "cases": 39,
+          "precision_at_5": 0.1487,
+          "recall_at_10": 0.5085,
+          "mrr": 0.4653,
+          "f1_at_10": 0.1827
+        }
+      }
+    },
+    {
+      "name": "syncthing/syncthing-android",
+      "url": "https://github.com/syncthing/syncthing-android",
+      "cases": 40,
+      "commit_date_range": [
+        "2019-01-21",
+        "2024-04-05"
+      ],
+      "mean_ground_truth": 3.35,
+      "mean_candidates": 187.5,
+      "history_commits": 1987,
+      "eligible_commits": 62,
+      "exclusions": {
+        "before_2019": 1100,
+        "changed_source_out_of_range": 657,
+        "fewer_than_two_existing_files": 1,
+        "merge_or_root": 167
+      },
+      "methods": {
+        "keyword": {
+          "cases": 40,
+          "precision_at_5": 0.08,
+          "recall_at_10": 0.2248,
+          "mrr": 0.1984,
+          "f1_at_10": 0.1064
+        },
+        "structural": {
+          "cases": 40,
+          "precision_at_5": 0.045,
+          "recall_at_10": 0.0829,
+          "mrr": 0.1129,
+          "f1_at_10": 0.0391
+        },
+        "semantic": {
+          "cases": 40,
+          "precision_at_5": 0.11,
+          "recall_at_10": 0.176,
+          "mrr": 0.2381,
+          "f1_at_10": 0.1066
+        },
+        "history": {
+          "cases": 40,
+          "precision_at_5": 0.145,
+          "recall_at_10": 0.335,
+          "mrr": 0.3444,
+          "f1_at_10": 0.1637
+        },
+        "hybrid": {
+          "cases": 40,
+          "precision_at_5": 0.115,
+          "recall_at_10": 0.2541,
+          "mrr": 0.3078,
+          "f1_at_10": 0.1313
+        }
+      }
     }
   ],
   "aggregate": {
-    "cases": 129,
-    "mean_ground_truth": 3.38,
+    "cases": 248,
+    "mean_ground_truth": 3.34,
     "methods": {
       "keyword": {
-        "cases": 129,
-        "precision_at_5": 0.0961,
-        "recall_at_10": 0.2038,
-        "mrr": 0.2645,
-        "f1_at_10": 0.0947
+        "cases": 248,
+        "precision_at_5": 0.0919,
+        "recall_at_10": 0.2249,
+        "mrr": 0.2561,
+        "f1_at_10": 0.092
       },
       "structural": {
-        "cases": 129,
-        "precision_at_5": 0.1132,
-        "recall_at_10": 0.3062,
-        "mrr": 0.3159,
-        "f1_at_10": 0.132
+        "cases": 248,
+        "precision_at_5": 0.1048,
+        "recall_at_10": 0.2701,
+        "mrr": 0.2873,
+        "f1_at_10": 0.1117
       },
       "semantic": {
-        "cases": 129,
-        "precision_at_5": 0.1628,
-        "recall_at_10": 0.3556,
-        "mrr": 0.3749,
-        "f1_at_10": 0.1517
+        "cases": 248,
+        "precision_at_5": 0.1476,
+        "recall_at_10": 0.3363,
+        "mrr": 0.3455,
+        "f1_at_10": 0.1405
       },
       "history": {
-        "cases": 129,
-        "precision_at_5": 0.1442,
-        "recall_at_10": 0.3305,
-        "mrr": 0.3407,
-        "f1_at_10": 0.142
+        "cases": 248,
+        "precision_at_5": 0.1468,
+        "recall_at_10": 0.3574,
+        "mrr": 0.3427,
+        "f1_at_10": 0.1479
       },
       "hybrid": {
-        "cases": 129,
-        "precision_at_5": 0.2,
-        "recall_at_10": 0.4607,
-        "mrr": 0.4873,
-        "f1_at_10": 0.1938
+        "cases": 248,
+        "precision_at_5": 0.1774,
+        "recall_at_10": 0.4452,
+        "mrr": 0.4555,
+        "f1_at_10": 0.1826
       },
       "hybrid_tuned": {
-        "cases": 129,
-        "precision_at_5": 0.1969,
-        "recall_at_10": 0.4607,
-        "mrr": 0.4648,
-        "f1_at_10": 0.1939
+        "cases": 248,
+        "precision_at_5": 0.1887,
+        "recall_at_10": 0.4522,
+        "mrr": 0.434,
+        "f1_at_10": 0.1836
       }
     }
   },
   "weight_tuning": {
-    "validation_cases": 64,
-    "test_cases": 65,
+    "semantic_backend": "tfidf",
+    "validation_cases": 123,
+    "test_cases": 125,
     "current_weights": {
       "structural": 0.5,
       "semantic": 0.3,
       "history": 0.2
     },
     "tuned_weights": {
-      "structural": 0.6,
-      "semantic": 0.1,
-      "history": 0.3
+      "structural": 0.5,
+      "semantic": 0.0,
+      "history": 0.5
     },
     "current_validation": {
-      "cases": 64,
-      "precision_at_5": 0.1969,
-      "recall_at_10": 0.4772,
-      "mrr": 0.4855,
-      "f1_at_10": 0.1952
+      "cases": 123,
+      "precision_at_5": 0.1659,
+      "recall_at_10": 0.437,
+      "mrr": 0.4517,
+      "f1_at_10": 0.1768
     },
     "tuned_validation": {
-      "cases": 64,
-      "precision_at_5": 0.1938,
-      "recall_at_10": 0.4829,
-      "mrr": 0.4508,
-      "f1_at_10": 0.196
+      "cases": 123,
+      "precision_at_5": 0.1919,
+      "recall_at_10": 0.4867,
+      "mrr": 0.4447,
+      "f1_at_10": 0.1939
     },
     "current_test": {
-      "cases": 65,
-      "precision_at_5": 0.2031,
-      "recall_at_10": 0.4443,
-      "mrr": 0.489,
-      "f1_at_10": 0.1924
+      "cases": 125,
+      "precision_at_5": 0.1888,
+      "recall_at_10": 0.4533,
+      "mrr": 0.4592,
+      "f1_at_10": 0.1882
     },
     "tuned_test": {
-      "cases": 65,
-      "precision_at_5": 0.2,
-      "recall_at_10": 0.439,
-      "mrr": 0.4785,
-      "f1_at_10": 0.1917
+      "cases": 125,
+      "precision_at_5": 0.1856,
+      "recall_at_10": 0.4182,
+      "mrr": 0.4235,
+      "f1_at_10": 0.1735
     },
     "adopt_tuned_weights": false
   },
@@ -3343,6 +3525,2933 @@
         "shared-test/src/main/java/com/example/android/architecture/blueprints/todoapp/data/source/network/FakeNetworkDataSource.kt",
         "app/src/main/java/com/example/android/architecture/blueprints/todoapp/statistics/StatisticsViewModel.kt"
       ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "700c55e9d358",
+      "date": "2019-01-21",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/service/RunConditionMonitor.java",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/StateDialogActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/DaggerComponent.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/ReceiverManager.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/receiver/BootReceiver.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/receiver/AppConfigReceiver.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/SyncthingApp.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/NotificationHandler.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/MainActivity.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "656697128ea0",
+      "date": "2019-02-22",
+      "seed": "app/src/main/res/values-ja/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-sv/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-vi/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-es-rEC/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "1f82ec0fc609",
+      "date": "2019-02-22",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/http/ApiRequest.java",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/util/ConfigXml.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/http/ImageGetRequest.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/http/PollWebGuiAvailableTask.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/http/GetRequest.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/http/PostConfigRequest.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/http/SyncthingTrustManager.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/http/PostRequest.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/model/Config.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/RestApi.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "4537a28d7543",
+      "date": "2019-02-28",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/http/ApiRequest.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/ConfigXml.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/RestApi.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingRunnable.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/ConfigXml.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/fragments/DrawerFragment.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/receiver/AppConfigReceiver.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderPickerActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/Util.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "8dda80c2acf3",
+      "date": "2019-03-25",
+      "seed": "app/src/main/res/values-da/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-ca-rES/strings.xml",
+        "app/src/main/res/values-fr/strings.xml",
+        "app/src/main/res/values-sv/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-nb/strings.xml",
+        "app/src/main/res/values-nn/strings.xml",
+        "app/src/main/res/values-sv/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "6c3f2b3ed87a",
+      "date": "2019-06-13",
+      "seed": "app/src/main/res/values-no/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-sw600dp/dimens.xml",
+        "app/src/main/res/values-v21/themes.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-es-rEC/strings.xml",
+        "app/src/main/res/values-sl/strings.xml",
+        "app/src/main/res/values-sr/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-vi/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "2de21eb35e7e",
+      "date": "2019-07-16",
+      "seed": "app/src/main/res/values-ja/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-ro/strings.xml",
+        "app/src/main/res/values-sv/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-vi/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-es-rEC/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "4414dcc8a441",
+      "date": "2019-08-15",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingRunnable.java",
+      "ground_truth": [
+        "app/src/main/res/layout/item_folder_list.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/ConfigXml.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/NotificationHandler.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/Util.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/DaggerComponent.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/SyncthingApp.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/RestApi.java",
+        "app/src/main/res/values-bg/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "0b4760d7dbcd",
+      "date": "2019-12-03",
+      "seed": "app/src/main/res/values-eu/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-cs/strings.xml",
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-hu/strings.xml",
+        "app/src/main/res/values-pt/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-es-rEC/strings.xml",
+        "app/src/main/res/values-lt/strings.xml",
+        "app/src/main/res/values-nl-rBE/strings.xml",
+        "app/src/main/res/values-sl/strings.xml",
+        "app/src/main/res/values-sr/strings.xml",
+        "app/src/main/res/values-ta/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-el/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "257cd78b35f0",
+      "date": "2020-05-12",
+      "seed": "app/src/main/res/values-sv/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-fr/strings.xml",
+        "app/src/main/res/values-pl/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-da/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-ca-rES/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "e0e4f92b1d57",
+      "date": "2020-08-11",
+      "seed": "app/src/main/res/values-nl/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-ko/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-fr/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "cdf6a69d1f97",
+      "date": "2020-09-28",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/activities/ThemedAppCompatActivity.java",
+      "ground_truth": [
+        "app/src/main/res/values/arrays.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/xml/app_settings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SyncthingActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/VersioningDialogActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderTypeDialogActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/PullOrderDialogActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderPickerActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/StateDialogActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/DeviceActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderActivity.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "4299b1a09783",
+      "date": "2020-10-17",
+      "seed": "app/src/main/res/values-sv/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-eu/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-nl-rBE/strings.xml",
+        "app/src/main/res/values-nl/strings.xml",
+        "app/src/main/res/values-ro/strings.xml",
+        "app/src/main/res/values-tr/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-da/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-ca-rES/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "b03d2465dc13",
+      "date": "2020-12-12",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/views/WifiSsidPreference.java",
+      "ground_truth": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FirstStartActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/res/xml/app_settings.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/MainActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/fragments/DrawerFragment.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderPickerActivity.java",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/StateDialogActivity.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "23052cc6dbe7",
+      "date": "2021-02-09",
+      "seed": "app/src/main/res/values-pt-rBR/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-it/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-pt/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-uk/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "087a6080a220",
+      "date": "2021-02-11",
+      "seed": "app/src/main/res/layout/activity_firststart_slide3.xml",
+      "ground_truth": [
+        "app/src/main/res/layout/activity_firststart_slide1.xml",
+        "app/src/main/res/layout/activity_firststart_slide2.xml",
+        "app/src/main/res/values/dimens.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/xml/app_settings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/activity_firststart_slide2.xml",
+        "app/src/main/res/layout/activity_firststart_slide1.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FirstStartActivity.java",
+        "app/src/main/res/layout/activity_first_start.xml",
+        "app/src/main/res/values/dimens.xml",
+        "app/src/main/res/layout/fragment_external_versioning.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/MainActivity.java",
+        "app/src/main/res/values/colors.xml",
+        "app/src/main/res/layout/activity_share.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/NotificationHandler.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "fc822cfd68c9",
+      "date": "2021-02-23",
+      "seed": "app/src/main/res/values-si/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-eu/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-es-rEC/strings.xml",
+        "app/src/main/res/values-hi-rIN/strings.xml",
+        "app/src/main/res/values-iw-rIL/strings.xml",
+        "app/src/main/res/values-lt/strings.xml",
+        "app/src/main/res/values-nl-rBE/strings.xml",
+        "app/src/main/res/values-sl/strings.xml",
+        "app/src/main/res/values-sr/strings.xml",
+        "app/src/main/res/values-ta/strings.xml",
+        "app/src/main/res/values-zh-rHK/strings.xml",
+        "app/src/main/res/values-ar/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "6b3740ba6cf6",
+      "date": "2021-03-05",
+      "seed": "app/src/main/res/values-es/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-it/strings.xml",
+        "app/src/main/res/values-nl/strings.xml",
+        "app/src/main/res/values-ro/strings.xml",
+        "app/src/main/res/values-si-rLK/strings.xml",
+        "app/src/main/res/values-tr/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-es-rMX/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-pt/strings.xml",
+        "app/src/main/res/values-pt-rBR/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "e934ef164a0d",
+      "date": "2021-06-01",
+      "seed": "app/src/main/res/values-zh-rHK/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-cs/strings.xml",
+        "app/src/main/res/values-fr/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-si-rLK/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-es-rEC/strings.xml",
+        "app/src/main/res/values-hi-rIN/strings.xml",
+        "app/src/main/res/values-iw-rIL/strings.xml",
+        "app/src/main/res/values-lt/strings.xml",
+        "app/src/main/res/values-nl-rBE/strings.xml",
+        "app/src/main/res/values-sl/strings.xml",
+        "app/src/main/res/values-sr/strings.xml",
+        "app/src/main/res/values-ta/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "29837be1d0a5",
+      "date": "2021-07-18",
+      "seed": "app/src/main/res/values-vi/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-es-rMX/strings.xml",
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-pl/strings.xml",
+        "app/src/main/res/values-pt/strings.xml",
+        "app/src/main/res/values-ru/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-es-rEC/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "0bbb724cba0e",
+      "date": "2021-10-12",
+      "seed": "app/src/main/res/values-bg/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-da/strings.xml",
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-fi/strings.xml",
+        "app/src/main/res/values-it/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/xml/app_settings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ca-rES/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "48e2e58ff942",
+      "date": "2021-12-23",
+      "seed": "app/src/main/res/values-sv/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-it/strings.xml",
+        "app/src/main/res/values-ru/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ro/strings.xml",
+        "app/src/main/res/values-da/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "2abf0d06f577",
+      "date": "2022-01-27",
+      "seed": "app/src/main/res/values-pl/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-nn/strings.xml",
+        "app/src/main/res/values-sk/strings.xml",
+        "app/src/main/res/values-tr/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-sv/strings.xml",
+        "app/src/main/res/values-es/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "9124123c8240",
+      "date": "2022-05-27",
+      "seed": "app/src/main/res/values-ko/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-fr/strings.xml",
+        "app/src/main/res/values-it/strings.xml",
+        "app/src/main/res/values-pl/strings.xml",
+        "app/src/main/res/values-pt-rBR/strings.xml",
+        "app/src/main/res/values-pt/strings.xml",
+        "app/src/main/res/values-sv/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-nl-rBE/strings.xml",
+        "app/src/main/res/values-es-rEC/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "769769877214",
+      "date": "2022-06-29",
+      "seed": "app/src/main/res/values-bg/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-sv/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/xml/app_settings.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderActivity.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "ff7532b1ae0a",
+      "date": "2022-08-11",
+      "seed": "app/src/main/res/values-hu/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-sv/strings.xml",
+        "app/src/main/res/values-uk/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-sv/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "892fdea2ea35",
+      "date": "2022-08-23",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/RunConditionMonitor.java",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/xml/app_settings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/MainActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/fragments/DrawerFragment.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/StateDialogActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SyncthingActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/NotificationHandler.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/views/WifiSsidPreference.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/Util.java",
+        "app/src/main/AndroidManifest.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "c187b4998b40",
+      "date": "2022-12-17",
+      "seed": "app/src/main/res/values-ko/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-cs/strings.xml",
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-it/strings.xml",
+        "app/src/main/res/values-nn/strings.xml",
+        "app/src/main/res/values-pl/strings.xml",
+        "app/src/main/res/values-tr/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rHK/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-nl-rBE/strings.xml",
+        "app/src/main/res/values-es-rEC/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "a34239dc4d6d",
+      "date": "2023-02-08",
+      "seed": "app/src/main/res/values-ru/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-da/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-zh-rHK/strings.xml",
+        "app/src/main/res/values-el/strings.xml",
+        "app/src/main/res/values-vi/strings.xml",
+        "app/src/main/res/values-ar/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "573a1de326a2",
+      "date": "2023-06-17",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/service/EventProcessor.java",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/model/Event.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/service/RestApi.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/NotificationHandler.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/model/Device.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/DeviceActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/MainActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/model/Config.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/DaggerComponent.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "a088701d5113",
+      "date": "2023-08-18",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/activities/FirstStartActivity.java",
+      "ground_truth": [
+        "app/src/main/res/values-night/themes.xml",
+        "app/src/main/res/values/themes.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/MainActivity.java",
+        "app/src/main/res/layout/activity_first_start.xml",
+        "app/src/main/res/layout/activity_firststart_slide_storage.xml",
+        "app/src/main/res/layout/activity_firststart_slide_location.xml",
+        "app/src/main/res/layout/activity_firststart_slide_api_level_30.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/Util.java",
+        "app/src/main/res/layout/activity_firststart_slide_intro.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/NotificationHandler.java",
+        "app/src/main/AndroidManifest.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "2ff421a1665c",
+      "date": "2023-10-11",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/activities/FirstStartActivity.java",
+      "ground_truth": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/MainActivity.java",
+        "app/src/main/res/layout/activity_first_start.xml",
+        "app/src/main/res/layout/activity_firststart_slide_storage.xml",
+        "app/src/main/res/layout/activity_firststart_slide_location.xml",
+        "app/src/main/res/layout/activity_firststart_slide_api_level_30.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/Util.java",
+        "app/src/main/res/layout/activity_firststart_slide_intro.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/NotificationHandler.java",
+        "app/src/main/AndroidManifest.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "2db3e2407b7d",
+      "date": "2023-11-08",
+      "seed": "app/src/main/res/values-nl-rBE/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-es-rEC/strings.xml",
+        "app/src/main/res/values-iw-rIL/strings.xml",
+        "app/src/main/res/values-lt/strings.xml",
+        "app/src/main/res/values-sl/strings.xml",
+        "app/src/main/res/values-sr/strings.xml",
+        "app/src/main/res/values-ta/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-es-rEC/strings.xml",
+        "app/src/main/res/values-iw-rIL/strings.xml",
+        "app/src/main/res/values-lt/strings.xml",
+        "app/src/main/res/values-sl/strings.xml",
+        "app/src/main/res/values-sr/strings.xml",
+        "app/src/main/res/values-ta/strings.xml",
+        "app/src/main/res/values-hi-rIN/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-si/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "3b41a6431722",
+      "date": "2023-11-14",
+      "seed": "app/src/main/res/values-pl/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-nl/strings.xml",
+        "app/src/main/res/values-tr/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-zh-rHK/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-sv/strings.xml",
+        "app/src/main/res/values-es/strings.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "5af44fe8bb8f",
+      "date": "2023-12-03",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/MainActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/RestApi.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/EventProcessor.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/NotificationHandler.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/RunConditionMonitor.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderPickerActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/fragments/FolderListFragment.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/fragments/DrawerFragment.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "ae31cedb2c4c",
+      "date": "2023-12-10",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/service/RunConditionMonitor.java",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/NotificationHandler.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/FileUtils.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/Languages.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/model/RunConditionCheckResult.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/ReceiverManager.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/DaggerComponent.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/NotificationHandler.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/SyncthingApp.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/StateDialogActivity.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "e5574f0d62c1",
+      "date": "2024-01-07",
+      "seed": "app/src/main/res/layout/fragment_device.xml",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/DeviceActivity.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/DeviceActivity.java",
+        "app/src/main/res/layout/fragment_folder.xml",
+        "app/src/main/res/layout/widget_toolbar.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/views/EnhancedEditText.java",
+        "app/src/main/res/layout/activity_share.xml",
+        "app/src/main/res/values/styles.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/Util.java",
+        "app/src/main/res/layout/activity_main.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderActivity.java",
+        "app/src/main/res/layout/item_device_form.xml"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "9b043748bde6",
+      "date": "2024-01-07",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/activities/WebGuiActivity.java",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderPickerActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/fragments/DrawerFragment.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/Util.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FirstStartActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/fragments/DrawerFragment.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/StateDialogActivity.java",
+        "app/src/main/res/layout/activity_web_gui.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/Constants.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/ConfigXml.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingServiceBinder.java",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderPickerActivity.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "d41571625627",
+      "date": "2024-02-10",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/activities/ShareActivity.java",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/PullOrderDialogActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/QRScannerActivity.java",
+        "app/src/main/res/layout/fragment_pullorder_dialog.xml",
+        "app/src/main/res/layout/fragment_qr_scanner.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderPickerActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SyncthingActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/StateDialogActivity.java",
+        "app/src/main/res/layout/activity_share.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/RestApi.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/Util.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/model/Folder.java",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderActivity.java"
+      ]
+    },
+    {
+      "repo": "syncthing/syncthing-android",
+      "commit": "7904afd1ff43",
+      "date": "2024-04-05",
+      "seed": "app/src/main/java/com/nutomic/syncthingandroid/activities/ShareActivity.java",
+      "ground_truth": [
+        "app/src/main/java/com/nutomic/syncthingandroid/DaggerComponent.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FirstStartActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderPickerActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SettingsActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/ThemedAppCompatActivity.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/FolderPickerActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/SyncthingService.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/StateDialogActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/SyncthingActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/service/RestApi.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/PullOrderDialogActivity.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/util/Util.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/model/Folder.java",
+        "app/src/main/java/com/nutomic/syncthingandroid/activities/QRScannerActivity.java",
+        "app/src/main/AndroidManifest.xml"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "fdc66288b1de",
+      "date": "2019-02-13",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationsRepository.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Conversation.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationsBoundaryCallback.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationsViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.java",
+        "app/src/main/java/com/keylesspalace/tusky/util/Listing.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/PagingRequestHelper.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.java",
+        "app/src/main/java/com/keylesspalace/tusky/util/NetworkState.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/AppDatabase.java",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Conversation.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "0506bfa7d6ae",
+      "date": "2019-03-08",
+      "seed": "app/src/main/res/layout/item_status_detailed.xml",
+      "ground_truth": [
+        "app/src/main/res/layout/item_autocomplete_account.xml",
+        "app/src/main/res/layout/item_conversation.xml",
+        "app/src/main/res/layout/item_status.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/item_status.xml",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/ThreadAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/view/RoundedImageView.java",
+        "app/src/main/res/layout/item_status_notification.xml",
+        "app/src/main/java/com/keylesspalace/tusky/view/MediaPreviewImageView.kt",
+        "app/src/main/res/layout/item_conversation.xml",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusDetailedViewHolder.java",
+        "app/src/main/res/layout/activity_account.xml",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusBaseViewHolder.java",
+        "app/src/main/res/values/dimens.xml"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "2e52457b3238",
+      "date": "2019-03-25",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/adapter/NotificationsAdapter.java",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/util/NotificationHelper.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusBaseViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/NotificationsFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusViewHolder.java",
+        "app/src/main/res/layout/item_status.xml",
+        "app/src/main/res/layout/item_status_notification.xml",
+        "app/src/main/res/layout/item_follow.xml",
+        "app/src/main/java/com/keylesspalace/tusky/viewdata/StatusViewData.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/PlaceholderViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/AccountsInListFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/viewdata/NotificationViewData.java"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "49ede9183d2e",
+      "date": "2019-04-21",
+      "seed": "app/src/main/res/values-nb-rNO/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values/donottranslate.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-sv/strings.xml",
+        "app/src/main/res/values-cs/strings.xml",
+        "app/src/main/res/values-sl/strings.xml",
+        "app/src/main/res/values-it/strings.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusBaseViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/SFragment.java",
+        "app/src/main/res/xml/account_preferences.xml",
+        "app/src/main/java/com/keylesspalace/tusky/util/NotificationHelper.java"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "3f957a09c5da",
+      "date": "2019-05-18",
+      "seed": "app/src/main/res/values-night/styles.xml",
+      "ground_truth": [
+        "app/src/main/res/values/styles.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values/styles.xml",
+        "app/src/main/res/values/colors.xml",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.java",
+        "app/src/main/java/com/keylesspalace/tusky/AccountActivity.kt",
+        "app/src/main/res/values-night-v27/styles.xml",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusBaseViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewThreadFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/ComposeActivity.java",
+        "app/src/main/java/com/keylesspalace/tusky/BaseActivity.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/preference/PreferencesFragment.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "b95ff10a3c97",
+      "date": "2019-06-22",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/adapter/StatusBaseViewHolder.java",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/adapter/StatusViewHolder.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Poll.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/NotificationHelper.java",
+        "app/src/main/java/com/keylesspalace/tusky/util/StatusViewHelper.kt",
+        "app/src/main/java/com/keylesspalace/tusky/viewdata/StatusViewData.java",
+        "app/src/main/res/layout/item_conversation.xml",
+        "app/src/main/res/layout/item_status.xml",
+        "app/src/main/res/layout/item_status_detailed.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/NotificationsAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusDetailedViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/NotificationsFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/TimelineFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/viewdata/StatusViewData.java",
+        "app/src/main/res/layout/item_status.xml",
+        "app/src/main/java/com/keylesspalace/tusky/AccountsInListFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/interfaces/StatusActionListener.java"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "f975522e635d",
+      "date": "2019-07-25",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/util/SmartLengthInputFilter.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/adapter/StatusViewHolder.kt",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewThreadFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/util/StatusExtensions.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/ViewDataUtils.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/util/StatusViewHelper.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/NotificationsAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/util/StatusExtensions.kt",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewThreadFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/util/ViewDataUtils.java",
+        "app/src/main/java/com/keylesspalace/tusky/util/HtmlUtils.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/adapter/StatusViewHolder.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "de4473b2b303",
+      "date": "2019-09-17",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/fragment/NotificationsFragment.java",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/fragment/TimelineFragment.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/fragment/TimelineFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/NotificationsAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusBaseViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/SFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewThreadFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/interfaces/StatusActionListener.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/TimelineAdapter.java",
+        "app/src/main/res/layout/fragment_timeline_notifications.xml",
+        "app/src/main/java/com/keylesspalace/tusky/viewdata/StatusViewData.java"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "c253f6b23bf9",
+      "date": "2019-12-21",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/util/CountUpDownLatch.java",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/util/MediaUtils.kt",
+        "app/src/main/res/mipmap-anydpi-v26/ic_shortcut_compose.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/entity/MastoList.kt",
+        "app/src/main/java/com/keylesspalace/tusky/interfaces/LinkListener.java",
+        "app/src/main/java/com/keylesspalace/tusky/di/Injectable.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/StatusContext.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/SearchResult.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/Screen.kt",
+        "app/src/main/java/com/keylesspalace/tusky/interfaces/AccountActionListener.java",
+        "app/src/main/java/com/keylesspalace/tusky/interfaces/AccountSelectionListener.kt",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/LoadingFooterViewHolder.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/AccessToken.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "88b8eca16aac",
+      "date": "2020-02-07",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/entity/Account.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/AccountActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/repository/TimelineRepository.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/entity/Status.kt",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/preference/AccountPreferencesFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.java",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Conversation.kt",
+        "app/src/main/java/com/keylesspalace/tusky/AccountActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Emoji.kt",
+        "app/src/main/java/com/keylesspalace/tusky/viewmodel/AccountsInListViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/FollowRequestsAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/AccountsInListFragment.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "67c20326f97f",
+      "date": "2020-03-03",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/adapter/StatusBaseViewHolder.java",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/PreferencesActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/NotificationsAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/TimelineAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationsFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/fragments/ReportStatusesFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/search/fragments/SearchStatusesFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/NotificationsFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/TimelineFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewThreadFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/util/StatusDisplayOptions.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/xml/preferences.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusDetailedViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/NotificationsAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/NotificationsFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/TimelineFragment.java",
+        "app/src/main/res/layout/item_status.xml",
+        "app/src/main/java/com/keylesspalace/tusky/viewdata/StatusViewData.java",
+        "app/src/main/java/com/keylesspalace/tusky/AccountsInListFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/PollAdapter.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "b55a10228f81",
+      "date": "2020-05-11",
+      "seed": "app/src/main/res/layout/activity_compose.xml",
+      "ground_truth": [
+        "app/src/main/res/layout/activity_account.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/ComposeActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/view/TootButton.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/view/ComposeOptionsView.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/view/PollPreviewView.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/view/ComposeScheduleView.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/view/EditTextTyped.kt",
+        "app/src/main/java/com/keylesspalace/tusky/AccountActivity.kt",
+        "app/src/main/res/layout/view_compose_options.xml",
+        "app/src/main/res/layout/view_compose_schedule.xml",
+        "app/src/main/res/values/styles.xml"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "6ee493d8ea35",
+      "date": "2020-08-21",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/fragment/NotificationsFragment.java",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/fragment/TimelineFragment.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/fragment/TimelineFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/NotificationsAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/StatusBaseViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/TimelineAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewThreadFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/SFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/interfaces/StatusActionListener.java",
+        "app/src/main/res/layout/fragment_timeline_notifications.xml",
+        "app/src/main/java/com/keylesspalace/tusky/util/ViewDataUtils.java",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "ef1ae581b483",
+      "date": "2020-11-23",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/TuskyApplication.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/test/java/com/keylesspalace/tusky/TuskyApplication.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/NotificationWorker.kt",
+        "app/src/main/java/com/keylesspalace/tusky/BaseActivity.java",
+        "app/src/main/java/com/keylesspalace/tusky/util/LocaleManager.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/AppModule.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/EmojiCompatFont.kt",
+        "app/src/main/java/com/keylesspalace/tusky/settings/SettingsConstants.kt",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Status.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/ThemeUtils.java"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "019051bd7dbc",
+      "date": "2021-02-23",
+      "seed": "app/src/main/res/values-de/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-pt-rBR/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-fa/strings.xml",
+        "app/src/main/res/values-bn-rIN/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-fr/strings.xml",
+        "app/src/main/res/values-zh-rHK/strings.xml",
+        "app/src/main/res/values-no-rNB/strings.xml"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "554820de5ff5",
+      "date": "2021-06-20",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/util/PagingRequestHelper.java",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/report/ReportActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/ReportViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/adapter/StatusesAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/adapter/StatusesDataSource.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/adapter/StatusesDataSourceFactory.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/adapter/StatusesRepository.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/fragments/ReportNoteFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/report/fragments/ReportStatusesFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/BiListing.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/getErrorMessage.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/util/getErrorMessage.kt",
+        "app/src/main/java/com/keylesspalace/tusky/ViewMediaActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/TimelineViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/SFragment.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewImageFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/search/fragments/SearchStatusesFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/TabPreferenceActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/CustomEmojiHelper.kt",
+        "app/src/main/java/com/keylesspalace/tusky/LoginActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/service/SendTootService.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "69bcc92c4634",
+      "date": "2022-02-21",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/db/TimelineDao.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/appstore/CacheUpdater.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/viewmodel/CachedTimelineViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/viewmodel/TimelineViewModel.kt",
+        "app/src/test/java/com/keylesspalace/tusky/db/TimelineDaoTest.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/test/java/com/keylesspalace/tusky/db/TimelineDaoTest.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/TimelineStatusEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/AppDatabase.java",
+        "app/src/main/java/com/keylesspalace/tusky/db/DraftDao.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/ConversationsDao.kt",
+        "app/src/main/java/com/keylesspalace/tusky/appstore/CacheUpdater.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/TimelineTypeMappers.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/viewmodel/CachedTimelineRemoteMediator.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/viewmodel/CachedTimelineViewModel.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/timeline/StatusMocker.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "f2529a8e617e",
+      "date": "2022-03-28",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/util/StringUtils.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/viewmodel/CachedTimelineRemoteMediator.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/viewmodel/CachedTimelineViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/viewmodel/NetworkTimelineRemoteMediator.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/viewmodel/NetworkTimelineViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/AppDatabase.java",
+        "app/src/main/java/com/keylesspalace/tusky/db/TimelineDao.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/AppModule.kt",
+        "app/src/test/java/com/keylesspalace/tusky/StringUtilsTest.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/timeline/CachedTimelineRemoteMediatorTest.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/timeline/NetworkTimelineRemoteMediatorTest.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/test/java/com/keylesspalace/tusky/StringUtilsTest.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/Converters.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Status.kt",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/FollowRequestViewHolder.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/ListStatusAccessibilityDelegate.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/ListUtils.kt",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/NotificationsAdapter.java",
+        "app/src/main/java/com/keylesspalace/tusky/json/SpannedTypeAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/NotificationHelper.java"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "ce5ec15ff13b",
+      "date": "2022-05-01",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/di/NetworkModule.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/MediaUploader.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/AppComponent.kt",
+        "app/src/main/java/com/keylesspalace/tusky/AccountListActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/InstanceSwitchAuthInterceptor.java",
+        "app/src/main/java/com/keylesspalace/tusky/db/AccountManager.kt",
+        "app/src/test/java/com/keylesspalace/tusky/BottomSheetActivityTest.kt",
+        "app/src/test/java/com/keylesspalace/tusky/ComposeActivityTest.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/AppModule.kt",
+        "app/src/main/java/com/keylesspalace/tusky/viewmodel/EditProfileViewModel.kt",
+        "app/src/test/java/com/keylesspalace/tusky/FilterTest.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "530eb6150564",
+      "date": "2022-06-06",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/network/MediaUploadApi.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/MediaUploader.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/MediaUploader.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/NetworkModule.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/MediaUploadResult.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/ProgressRequestBody.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/ComposeViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/ComposeActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/AppComponent.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/InstanceSwitchAuthInterceptor.java",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Attachment.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "1fed84f948bb",
+      "date": "2022-08-07",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/db/InstanceDao.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/instanceinfo/InstanceInfoRepository.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/test/java/com/keylesspalace/tusky/ComposeActivityTest.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/InstanceEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/ConversationsDao.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/DraftDao.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/AppDatabase.java",
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/ComposeViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/TimelineDao.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/AccountDao.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/instanceinfo/InstanceInfoRepository.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "58e8f7528765",
+      "date": "2022-11-01",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/util/LinkHelper.kt",
+      "ground_truth": [
+        "app/src/test/java/com/keylesspalace/tusky/util/LinkHelperTest.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/util/NoUnderlineURLSpan.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Status.kt",
+        "app/src/test/java/com/keylesspalace/tusky/util/LinkHelperTest.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/HashTag.kt",
+        "app/src/main/java/com/keylesspalace/tusky/interfaces/LinkListener.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/ThemeUtils.java",
+        "app/src/main/java/com/keylesspalace/tusky/di/AppComponent.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/ListStatusAccessibilityDelegate.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/announcements/AnnouncementAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/search/fragments/SearchStatusesFragment.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "f6a55108415b",
+      "date": "2022-11-22",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationEntity.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationsRemoteMediator.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationsViewModel.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/entity/Status.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationViewData.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/AppDatabase.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationsViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationViewHolder.java",
+        "app/src/main/java/com/keylesspalace/tusky/db/Converters.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/TimelineTypeMappers.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/ConversationsDao.kt",
+        "app/src/main/java/com/keylesspalace/tusky/viewdata/StatusViewData.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Conversation.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "08642d7bdb44",
+      "date": "2022-12-06",
+      "seed": "app/src/main/res/drawable/description_bg_expanded.xml",
+      "ground_truth": [
+        "app/src/main/res/drawable/ic_drag_indicator_horiz_24dp.xml",
+        "app/src/main/res/layout/fragment_view_image.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/drawable/card_frame.xml",
+        "app/src/main/res/drawable/background_dialog_activity.xml",
+        "app/src/main/res/drawable/profile_badge_background.xml",
+        "app/src/main/res/drawable/poll_option_shape.xml",
+        "app/src/main/res/drawable/ic_drag_indicator_horiz_24dp.xml",
+        "app/src/main/res/drawable/media_warning_bg.xml",
+        "app/src/main/res/drawable/avatar_border.xml",
+        "app/src/main/res/drawable/round_button.xml",
+        "app/src/main/res/drawable/materialdrawer_shape_large.xml",
+        "app/src/main/res/drawable/materialdrawer_shape_small.xml"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "c650ca9362a6",
+      "date": "2023-01-09",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/components/viewthread/ViewThreadViewModel.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/TimelineTypeMappers.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/ThreadAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/ViewThreadFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/edits/ViewEditsFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/TimelineDao.kt",
+        "app/src/main/res/layout-sw640dp/fragment_view_thread.xml",
+        "app/src/main/res/layout/fragment_view_thread.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/com/keylesspalace/tusky/components/viewthread/ViewThreadViewModelTest.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/ViewThreadFragment.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/viewthread/ViewThreadViewModelTest.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.kt",
+        "app/src/main/java/com/keylesspalace/tusky/viewdata/StatusViewData.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/edits/ViewEditsViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/ViewModelFactory.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/edits/ViewEditsFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/TimelineFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationsFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/usecase/TimelineCases.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "27f6976295a0",
+      "date": "2023-02-20",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/components/followedtags/FollowedTagsActivity.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/followedtags/FollowedTagsViewModel.kt",
+        "app/src/main/res/layout/activity_followed_tags.xml",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/components/followedtags/FollowedTagsAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/followedtags/FollowedTagsViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/preference/AccountPreferencesFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/interfaces/HashtagActionListener.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/ViewModelFactory.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/ActivitiesModule.kt",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/com/keylesspalace/tusky/components/followedtags/FollowedTagsPagingSource.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/followedtags/FollowedTagsRemoteMediator.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "6dfdaec425c3",
+      "date": "2023-03-13",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/components/compose/ComposeActivity.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/util/LinkHelper.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/NoUnderlineURLSpan.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/SpanUtils.kt",
+        "app/src/test/java/com/keylesspalace/tusky/ComposeActivityTest.kt",
+        "app/src/test/java/com/keylesspalace/tusky/ComposeTokenizerTest.kt",
+        "app/src/test/java/com/keylesspalace/tusky/SpanUtilsTest.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/ComposeViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/account/AccountActivity.kt",
+        "app/src/test/java/com/keylesspalace/tusky/ComposeActivityTest.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/search/fragments/SearchStatusesFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/BaseActivity.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/MediaUploader.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/drafts/DraftsActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/dialog/CaptionDialog.kt",
+        "app/src/main/java/com/keylesspalace/tusky/ListsActivity.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "23c3c3b4920e",
+      "date": "2023-04-24",
+      "seed": "app/src/main/res/values-de/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-cy/strings.xml",
+        "app/src/main/res/values-gl/strings.xml",
+        "app/src/main/res/values-lv/strings.xml",
+        "app/src/main/res/values-oc/strings.xml",
+        "app/src/main/res/values-sv/strings.xml",
+        "app/src/main/res/values-vi/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/TimelineFragment.kt",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/java/com/keylesspalace/tusky/components/preference/PreferencesFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/TabPreferenceActivity.kt",
+        "app/src/main/res/layout/dialog_image_description.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-ca/strings.xml",
+        "app/src/main/res/values-vi/strings.xml",
+        "app/src/main/res/values-fa/strings.xml"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "8fec41c2ae8a",
+      "date": "2023-06-11",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/components/notifications/NotificationsViewModel.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/NotificationsFragment.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/NotificationsFragment.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/notifications/NotificationsViewModelTestStatusAction.kt",
+        "app/src/main/java/com/keylesspalace/tusky/usecase/TimelineCases.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/notifications/NotificationsViewModelTestUiState.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/notifications/NotificationsViewModelTestBase.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/notifications/NotificationsViewModelTestFilter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/NotificationsRepository.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/notifications/NotificationsViewModelTestNotificationAction.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/notifications/NotificationsViewModelTestClearNotifications.kt",
+        "app/src/main/java/com/keylesspalace/tusky/viewdata/StatusViewData.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "e4c2476f3424",
+      "date": "2023-07-19",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/components/search/SearchActivity.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/search/SearchViewModel.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/account/AccountActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/BottomSheetActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/search/SearchViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/search/adapter/SearchPagerAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/announcements/AnnouncementsActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/ViewModelFactory.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/ActivitiesModule.kt",
+        "app/src/main/java/com/keylesspalace/tusky/settings/SettingsConstants.kt",
+        "app/src/main/java/com/keylesspalace/tusky/AccountsInListFragment.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "0768dcd3742d",
+      "date": "2023-09-12",
+      "seed": "app/lint-baseline.xml",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/scheduled/ScheduledStatusActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/search/fragments/SearchFragment.kt",
+        "app/src/main/res/drawable/ic_blobmoji.xml",
+        "app/src/main/res/drawable/ic_emoji_34dp.xml",
+        "app/src/main/res/drawable/ic_notifications_off_24dp.xml",
+        "app/src/main/res/drawable/ic_twemoji.xml",
+        "app/src/main/res/layout/item_emoji_pref.xml",
+        "app/src/main/res/values/donottranslate.xml"
+      ],
+      "hybrid_top_10": [
+        "app/lint.xml",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/ComposeActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/NotificationHelper.java",
+        "app/src/main/java/com/keylesspalace/tusky/service/SendStatusService.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/java/com/keylesspalace/tusky/db/AppDatabase.java",
+        "app/src/main/java/com/keylesspalace/tusky/components/trending/TrendingActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.kt",
+        "app/src/main/java/com/keylesspalace/tusky/di/ViewModelFactory.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "131ebabe8544",
+      "date": "2023-10-25",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/entity/Instance.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/StatusListActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/drafts/DraftsActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/filters/EditFilterActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/filters/EditFilterViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/filters/FiltersViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/instanceinfo/InstanceInfoRepository.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/login/LoginWebViewViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/timeline/viewmodel/TimelineViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/ViewThreadViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/ThrowableExtensions.kt",
+        "app/src/test/java/com/keylesspalace/tusky/components/compose/ComposeActivity/ComposeActivityTest.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/entity/Account.kt",
+        "app/src/main/java/com/keylesspalace/tusky/network/MastodonApi.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/DeletedStatus.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Status.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/TimelineAccount.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/StatusSource.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/ComposeActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/NotificationSubscribeResult.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/FilterV1.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/NewStatus.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "be8b7c3a31f1",
+      "date": "2024-03-09",
+      "seed": "app/src/main/res/anim/actitivity_close_enter.xml",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/BaseActivity.java",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/login/LoginActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/preference/PreferencesActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/ViewThreadFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/SFragment.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/anim/activity_open_exit.xml",
+        "app/src/main/res/anim/activity_open_enter.xml",
+        "app/src/main/res/anim/activity_close_exit.xml",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.kt",
+        "app/src/main/res/anim/fast_out_extra_slow_in.xml",
+        "app/src/main/java/com/keylesspalace/tusky/util/ActivityExensions.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/login/LoginActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/BaseActivity.java",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/SFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/ViewThreadFragment.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "fe7103f2b9a5",
+      "date": "2024-04-22",
+      "seed": "app/src/main/res/values-it/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-vi/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-fa/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-uk/strings.xml",
+        "app/src/main/res/values-vi/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-be/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values-bg/strings.xml",
+        "app/src/main/res/values-gl/strings.xml",
+        "app/src/main/res/values-ru/strings.xml"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "c668cdc633f4",
+      "date": "2024-05-31",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/util/CustomEmojiHelper.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/announcements/AnnouncementAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/ReportNotificationViewHolder.kt",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewVideoFragment.kt",
+        "app/src/main/res/values/ids.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/util/LinkHelper.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/announcements/AnnouncementAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Emoji.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Status.kt",
+        "app/src/main/java/com/keylesspalace/tusky/adapter/EmojiAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/TimelineAccount.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Account.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/ComposeViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/Converters.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "74d479c3dccf",
+      "date": "2024-09-02",
+      "seed": "app/src/main/res/layout/fragment_view_video.xml",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewVideoFragment.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewVideoFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/fragment/ViewMediaFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/ViewMediaActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/dialog/CaptionDialog.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/account/list/ListsForAccountViewModel.kt",
+        "app/src/main/res/layout/fragment_view_image.xml",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Attachment.kt",
+        "app/src/main/res/layout/fragment_timeline.xml",
+        "app/src/main/res/layout/dialog_image_description.xml",
+        "app/src/main/res/layout/fragment_accounts_in_list.xml"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "af5d10cd0960",
+      "date": "2024-12-04",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/util/LinkHelper.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/util/StringUtils.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/util/CustomEmojiHelper.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/Status.kt",
+        "app/src/test/java/com/keylesspalace/tusky/util/LinkHelperTest.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/compose/ComposeActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/edits/ViewEditsFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/settings/SettingsConstants.kt",
+        "app/src/main/java/com/keylesspalace/tusky/util/NoUnderlineURLSpan.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/viewthread/edits/ViewEditsAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/MainActivity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/interfaces/LinkListener.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "b3d5aff435a8",
+      "date": "2025-02-05",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/util/NotificationTypeConverter.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/NotificationsViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/preference/PreferencesFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/Converters.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/entity/AccountEntity.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/com/keylesspalace/tusky/entity/Notification.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/account/list/ListsForAccountViewModel.kt",
+        "app/src/main/java/com/keylesspalace/tusky/viewdata/NotificationViewData.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/StatusViewHolder.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/MastoList.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/FollowViewHolder.kt",
+        "app/src/main/java/com/keylesspalace/tusky/entity/TimelineAccount.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/notifications/NotificationsPagingAdapter.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/preference/PreferencesFragment.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/entity/NotificationEntity.kt"
+      ]
+    },
+    {
+      "repo": "tuskyapp/Tusky",
+      "commit": "f2c0eeb8f91b",
+      "date": "2025-03-22",
+      "seed": "app/src/main/java/com/keylesspalace/tusky/db/DatabaseCleaner.kt",
+      "ground_truth": [
+        "app/src/main/java/com/keylesspalace/tusky/db/dao/NotificationPolicyDao.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/test/java/com/keylesspalace/tusky/db/dao/DatabaseCleanerTest.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/AppDatabase.java",
+        "app/src/main/java/com/keylesspalace/tusky/db/entity/HomeTimelineEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/entity/TimelineStatusEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/entity/NotificationEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/worker/PruneCacheWorker.kt",
+        "app/src/main/java/com/keylesspalace/tusky/usecase/LogoutUsecase.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/entity/TimelineAccountEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/components/conversation/ConversationEntity.kt",
+        "app/src/main/java/com/keylesspalace/tusky/db/dao/TimelineDao.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "298834f26cb6",
+      "date": "2019-02-13",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxPath.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/root/RootUtils.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxFileSystem.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/StringListPath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/ArchivePath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LocalLinuxFileSystem.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/root/RootablePath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LocalLinuxFileSystemProvider.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/StringPath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxFileSystemProvider.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/AbstractPath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxFileAttributeView.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "9734ace98a45",
+      "date": "2019-05-21",
+      "seed": "app/src/main/java/me/zhanghai/android/files/settings/StandardDirectorySettingsEntry.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/settings/Settings.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsEntries.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/settings/StandardDirectorySettings.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/Settings.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsLiveDatas.java",
+        "app/src/main/java/me/zhanghai/android/files/navigation/StandardDirectory.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/StandardDirectoriesFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsEntries.java",
+        "app/src/main/java/me/zhanghai/android/files/navigation/NavigationItems.java",
+        "app/src/main/java/me/zhanghai/android/files/navigation/StandardDirectoriesLiveData.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/StandardDirectoriesPreference.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/TypedListSettingsLiveData.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "05adc05768e1",
+      "date": "2019-05-28",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/linux/LocalLinuxFileSystem.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxFileSystem.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxPath.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxPath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxFileSystem.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxFileSystemProvider.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxFileAttributeView.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/FileStore.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/root/RootableFileSystem.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/root/RootFileSystem.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/LocalArchiveFileSystem.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/LocalArchiveFileStore.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LocalLinuxFileAttributeView.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "10f935477773",
+      "date": "2019-06-01",
+      "seed": "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogFragment.java",
+      "ground_truth": [
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobActionDialogFragment.java",
+        "app/src/main/res/layout/file_job_conflict_dialog_view.xml",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobs.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileItem.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.java",
+        "app/src/main/java/me/zhanghai/android/files/util/ImeUtils.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/BreadcrumbLayout.java",
+        "app/src/main/java/me/zhanghai/android/files/util/ViewUtils.java",
+        "app/src/main/java/me/zhanghai/android/files/glide/IgnoreErrorDrawableImageViewTarget.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "937a9f3d3d11",
+      "date": "2019-06-05",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/common/MoreFiles.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/viewer/FileContentLiveData.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobs.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ForeignCopyMove.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/DirectoryObservable.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/reader/ArchiveReader.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ByteStringListPath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ByteString.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/CopyOptions.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/AbstractPath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/ArchivePath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxPath.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "746a7e726d1d",
+      "date": "2019-06-12",
+      "seed": "app/src/main/java/me/zhanghai/android/files/filejob/FileJobActionDialogActivity.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/about/AboutActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobs.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/main/MainActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/StandardDirectoriesActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/terminal/Terminal.java",
+        "app/src/main/java/me/zhanghai/android/files/viewer/TextEditorActivity.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobActionDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobs.java",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobUiException.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobService.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJob.java",
+        "app/src/main/java/me/zhanghai/android/files/util/FragmentUtils.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListFragment.java",
+        "app/src/main/res/layout/file_job_action_dialog_view.xml"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "feb6965cdf98",
+      "date": "2019-07-03",
+      "seed": "app/src/main/java/me/zhanghai/android/files/filelist/FileListLiveData.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/SearchFileListLiveData.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListViewModel.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListData.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/DirectoryObserver.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileItem.java",
+        "app/src/main/java/me/zhanghai/android/files/navigation/NavigationItems.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/BreadcrumbLiveData.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/OpenFileAsDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/ConfirmDeleteFilesDialogFragment.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "62f2265bad1e",
+      "date": "2019-07-08",
+      "seed": "app/src/main/java/me/zhanghai/android/files/filejob/FileJobActionDialogFragment.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogFragment.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobActionDialogActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobs.java",
+        "app/src/main/res/layout/file_job_action_dialog_view.xml",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/RenameFileDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/viewer/text/TextEditorFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateArchiveDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateFileDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateDirectoryDialogFragment.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "ab5ed66dee53",
+      "date": "2019-07-10",
+      "seed": "app/src/main/java/me/zhanghai/android/files/util/NightModeHelper.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/AppActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/AppApplication.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/NightMode.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/Settings.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsLiveDatas.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/AppApplication.java",
+        "app/src/main/java/me/zhanghai/android/files/AppActivity.java",
+        "app/src/main/java/androidx/appcompat/app/AppCompatDelegateCompat.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsLiveDatas.java",
+        "app/src/main/java/me/zhanghai/android/files/theme/custom/CustomThemeHelper.java",
+        "app/src/main/java/me/zhanghai/android/files/about/AboutActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/NightMode.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingsActivityFragment.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "c8ab646cecbd",
+      "date": "2019-07-23",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/common/ByteStringListPath.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/filesystem/Documents.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/FileSystemProviders.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/AbstractPath.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ByteString.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ByteStringUriUtils.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/ArchivePath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxPath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/content/ContentPath.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ByteStringBuilder.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/AbstractPath.java",
+        "app/src/main/java/me/zhanghai/android/files/util/CollectionUtils.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/MoreFiles.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ByteStringListPathFactory.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "0e9cd7ba9041",
+      "date": "2019-08-03",
+      "seed": "app/src/main/java/me/zhanghai/android/files/settings/SettingLiveDatas.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingLiveData.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/settings/Settings.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/SettingLiveData.java",
+        "app/src/main/java/me/zhanghai/android/files/util/IoUtils.java",
+        "app/src/main/java/me/zhanghai/android/files/AppApplication.java",
+        "app/src/main/java/me/zhanghai/android/files/compat/PreferenceManagerCompat.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/StandardDirectoriesFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/theme/custom/CustomThemeHelper.java",
+        "app/src/main/java/me/zhanghai/android/files/navigation/StandardDirectoriesLiveData.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/StandardDirectorySettings.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileSortOptionsLiveData.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "bcceaf827330",
+      "date": "2019-08-18",
+      "seed": "app/src/main/java/me/zhanghai/android/files/settings/BookmarkDirectoriesFragment.java",
+      "ground_truth": [
+        "app/src/main/res/layout/bookmark_directories_fragment.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/settings/BookmarkDirectoryAdapter.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/BookmarkDirectoriesActivity.java",
+        "app/src/main/res/layout/bookmark_directories_fragment.xml",
+        "app/src/main/java/me/zhanghai/android/files/navigation/EditBookmarkDirectoryDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/navigation/BookmarkDirectories.java",
+        "app/src/main/java/me/zhanghai/android/files/navigation/NavigationItems.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/Settings.java",
+        "app/src/main/java/me/zhanghai/android/files/navigation/BookmarkDirectory.java",
+        "app/src/main/java/me/zhanghai/android/files/navigation/NavigationFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListFragment.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "13bcfec90f6c",
+      "date": "2019-08-31",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/common/MoreFiles.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/file/FileProvider.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobs.java",
+        "app/src/main/java/me/zhanghai/android/files/ftpserver/ProviderFtpFile.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobs.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ForeignCopyMove.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ProgressCopyOption.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/archiver/ArchiveWriter.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/Searchable.java",
+        "app/src/main/java/me/zhanghai/android/files/file/FileProvider.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/archiver/ArchiveReader.java",
+        "app/src/main/java/me/zhanghai/android/files/util/IoUtils.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/DirectoryObservableProvider.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileItem.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "24f59c3f9a9e",
+      "date": "2019-09-07",
+      "seed": "app/src/main/res/layout/file_properties_permissions_tab_fragment.xml",
+      "ground_truth": [
+        "app/src/main/res/layout/edit_bookmark_directory_dialog.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/FilePropertiesPermissionsTabFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/FilePropertiesDialogFragment.java",
+        "app/src/main/res/layout/edit_bookmark_directory_dialog.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/layout/navigation_fragment.xml",
+        "app/src/main/java/me/zhanghai/android/files/util/ViewUtils.java",
+        "app/src/main/res/layout/file_list_fragment.xml",
+        "app/src/main/res/layout/file_properties_basic_tab_fragment.xml"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "f730355668b9",
+      "date": "2019-09-09",
+      "seed": "app/src/main/res/layout/file_name_dialog.xml",
+      "ground_truth": [
+        "app/src/main/res/layout/file_name_dialog_md2.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/file_name_dialog_md2.xml",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileNameDialogFragment.java",
+        "app/src/main/res/layout/edit_bookmark_directory_dialog.xml",
+        "app/src/main/res/layout/create_archive_dialog.xml",
+        "app/src/main/res/values/dimens.xml",
+        "app/src/main/java/me/zhanghai/android/files/filelist/RenameFileDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateFileDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateArchiveDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateDirectoryDialogFragment.java",
+        "app/src/main/res/layout/edit_bookmark_directory_dialog_md2.xml"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "abe6df76fa02",
+      "date": "2019-09-13",
+      "seed": "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/SetPrincipalDialogFragment.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/FilePropertiesPermissionsTabFragment.java",
+        "app/src/main/res/layout/set_principal_dialog.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/SetGroupDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/SetOwnerDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/PrincipalListAdapter.java",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/SetPrincipalViewModel.java",
+        "app/src/main/res/layout/set_principal_dialog.xml",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/FilePropertiesPermissionsTabFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/PrincipalItem.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/PosixPrincipal.java",
+        "app/src/main/java/me/zhanghai/android/files/file/FileItem.java",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/UserListAdapter.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "28f657b911e7",
+      "date": "2019-09-20",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/linux/LocalLinuxFileStore.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/syscall/Constants.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/syscall/Syscalls.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LocalLinuxFileSystem.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/AbstractFileStore.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxFileStore.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/syscall/Syscalls.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/FileStoreNotFoundException.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxFileSystemProvider.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/LocalArchiveFileStore.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/syscall/StructMntent.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxFileAttributeView.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxPath.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "bc16caf2b158",
+      "date": "2019-09-23",
+      "seed": "app/src/main/res/layout/bookmark_directories_fragment.xml",
+      "ground_truth": [
+        "app/src/main/res/layout/set_principal_dialog.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/settings/BookmarkDirectoriesFragment.java",
+        "app/src/main/res/layout/standard_directories_fragment.xml",
+        "app/src/main/res/layout/settings_fragment.xml",
+        "app/src/main/res/layout/ftp_server_fragment.xml",
+        "app/src/main/res/layout/text_editor_fragment.xml",
+        "app/src/main/res/layout/about_fragment.xml",
+        "app/src/main/java/me/zhanghai/android/files/ui/CoordinatorScrollingFrameLayout.java",
+        "app/src/main/res/layout/file_list_fragment_app_bar_include.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/java/me/zhanghai/android/files/settings/Settings.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "4fe193ec4d79",
+      "date": "2019-11-19",
+      "seed": "app/src/main/java/me/zhanghai/android/files/filelist/FileListFragment.java",
+      "ground_truth": [
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListViewModel.java",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/java/me/zhanghai/android/files/navigation/NavigationFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/ui/ToolbarActionMode.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobActionDialogFragment.java",
+        "app/src/main/res/layout/file_list_fragment.xml",
+        "app/src/main/java/me/zhanghai/android/files/filelist/ConfirmDeleteFilesDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateArchiveDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/settings/Settings.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "ddc3335e7fc7",
+      "date": "2020-04-25",
+      "seed": "app/src/main/java/me/zhanghai/android/files/filejob/FileJobs.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ForeignCopyMove.java"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobService.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/MoreFiles.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobActionDialogFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobActionDialogActivity.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJob.java",
+        "app/src/main/java/me/zhanghai/android/files/viewer/text/TextEditorFragment.java",
+        "app/src/main/java/me/zhanghai/android/files/util/BackgroundActivityStarter.java"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "52af150c7f0c",
+      "date": "2020-04-29",
+      "seed": "app/src/main/java/me/zhanghai/android/files/filelist/FileListFragment.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListData.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListLiveData.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListViewModel.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/SearchFileListLiveData.kt",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/FileLiveData.kt",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/PrincipalListLiveData.kt",
+        "app/src/main/java/me/zhanghai/android/files/util/Stateful.kt",
+        "app/src/main/java/me/zhanghai/android/files/util/StatefulData.kt",
+        "app/src/main/java/me/zhanghai/android/files/viewer/text/FileContentData.kt",
+        "app/src/main/java/me/zhanghai/android/files/viewer/text/FileContentLiveData.kt",
+        "app/src/main/java/me/zhanghai/android/files/viewer/text/TextEditorFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/viewer/text/TextEditorViewModel.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.kt",
+        "app/src/main/java/me/zhanghai/android/files/viewer/text/TextEditorFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/document/resolver/DocumentResolver.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListViewModel.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/BreadcrumbLayout.kt",
+        "app/src/main/java/me/zhanghai/android/files/navigation/NavigationFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/OpenFileAsDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/OpenFileActivity.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateArchiveDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/OpenFileAsDialogActivity.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "3a923abf1016",
+      "date": "2020-05-04",
+      "seed": "app/src/main/java/me/zhanghai/android/files/fileproperties/image/ExifInterfaceExtensions.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/image/ImageInfoLiveData.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/image/ImageInfoLiveData.kt",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/image/ImageInfo.kt",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/image/FilePropertiesImageTabFragment.kt",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/FilePropertiesDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/file/DurationExtensions.kt",
+        "app/src/main/java/me/zhanghai/android/files/util/CharSequenceExtensions.kt",
+        "app/src/main/java/me/zhanghai/android/files/util/AddressExtensions.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "e0715e7a75b7",
+      "date": "2020-07-03",
+      "seed": "app/src/main/java/me/zhanghai/android/files/filelist/FileListFragment.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/ConfirmDeleteFilesDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateArchiveDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListViewModel.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/PasteState.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListViewModel.kt",
+        "app/src/main/java/me/zhanghai/android/files/viewer/text/TextEditorFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListLiveData.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/PasteState.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/BreadcrumbLayout.kt",
+        "app/src/main/java/me/zhanghai/android/files/navigation/NavigationFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/document/resolver/DocumentResolver.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/OpenFileAsDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/OpenFileActivity.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "4425956d0af3",
+      "date": "2020-11-24",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbFileAttributes.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbFileKey.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbShareFileAttributes.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/Authentication.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/Authority.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbFileAttributeView.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/PathInformation.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbFileKey.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/AbstractBasicFileAttributes.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbPath.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbShareFileAttributes.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbCopyMove.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbFileSystemProvider.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/Client.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/FileTimeParceler.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "15686e51abe5",
+      "date": "2020-11-27",
+      "seed": "app/src/main/res/drawable/information_icon_white_24dp.xml",
+      "ground_truth": [
+        "app/src/main/res/drawable/text_file_icon_white_24dp.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/drawable/about_icon_white_24dp.xml",
+        "app/src/main/res/drawable/add_icon_white_24dp.xml",
+        "app/src/main/res/drawable/alarm_icon_white_24dp.xml",
+        "app/src/main/res/drawable/audio_icon_white_24dp.xml",
+        "app/src/main/res/drawable/camera_icon_white_24dp.xml",
+        "app/src/main/res/drawable/close_icon_white_24dp.xml",
+        "app/src/main/res/drawable/directory_icon_white_24dp.xml",
+        "app/src/main/res/drawable/document_icon_white_24dp.xml",
+        "app/src/main/res/drawable/download_icon_white_24dp.xml",
+        "app/src/main/res/drawable/extract_icon_white_24dp.xml"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "efe89949d431",
+      "date": "2020-11-29",
+      "seed": "app/src/main/res/drawable/checkable_item_background.xml",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/drawable/navigation_item_background.xml",
+        "app/src/main/res/drawable/color_swatch_view_background.xml",
+        "app/src/main/res/anim/list_item.xml",
+        "app/src/main/java/me/zhanghai/android/files/util/FragmentExtensions.kt",
+        "app/src/main/res/drawable/selectable_item_background_oval.xml",
+        "app/src/main/res/drawable-v23/breadcrumb_item_background.xml",
+        "app/src/main/java/me/zhanghai/android/files/util/ContextExtensions.kt",
+        "app/src/main/res/drawable/breadcrumb_item_background.xml",
+        "app/src/main/res/values/integers.xml",
+        "app/src/main/res/drawable/error_icon_240dp.xml"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "f26366b3333b",
+      "date": "2021-03-07",
+      "seed": "app/src/main/res/layout/file_job_conflict_dialog_view.xml",
+      "ground_truth": [
+        "app/src/main/res/layout/file_job_action_dialog_view.xml",
+        "app/src/main/res/values/dimens.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values/dimens.xml",
+        "app/src/main/res/layout/file_item.xml",
+        "app/src/main/res/layout/about_fragment.xml",
+        "app/src/main/res/layout/bookmark_directory_item.xml",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogFragment.kt",
+        "app/src/main/res/layout/file_job_action_dialog_view.xml",
+        "app/src/main/res/layout/navigation_item.xml",
+        "app/src/main/res/layout/principal_item.xml",
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/layout/set_principal_dialog.xml"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "4fb7a7c985d5",
+      "date": "2021-03-29",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/smb/client/Client.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/common/PosixFileMode.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/OpenOptionsSmbExtensions.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbCopyMove.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbFileSystemProvider.kt",
+        "app/src/main/java/me/zhanghai/android/files/util/CollectionExtensions.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbFileSystemProvider.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbWatchService.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/DiskEntryExtensions.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/PathInformation.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/Authenticator.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/Authority.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/FileByteChannel.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbCopyMove.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/ClientException.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbPath.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "24795567499b",
+      "date": "2021-04-09",
+      "seed": "app/src/main/java/me/zhanghai/android/files/ui/DisabledAlphaImageView.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.kt",
+        "app/src/main/res/layout/file_item.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/layout/file_item.xml",
+        "app/src/main/java/me/zhanghai/android/files/ui/CheckableForegroundLinearLayout.kt",
+        "app/src/main/java/me/zhanghai/android/files/ui/AutoGoneTextView.kt",
+        "app/src/main/res/layout/file_list_fragment_content_include.xml",
+        "app/src/main/java/me/zhanghai/android/files/ui/CoordinatorScrollingFrameLayout.kt",
+        "app/src/main/res/layout/file_job_conflict_dialog_view.xml",
+        "app/src/main/java/androidx/swiperefreshlayout/widget/ThemedSwipeRefreshLayout.java",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/colorpicker/BaseColorPreference.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "51c5351c80cc",
+      "date": "2021-08-05",
+      "seed": "app/src/main/java/com/hierynomus/smbj/share/ShareAccessor.java",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/FileExtensions.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/FileExtensions.kt",
+        "app/src/main/java/com/hierynomus/smbj/share/FileAccessor.java",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/FileByteChannel.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/Client.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/ClientException.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/NtStatuses.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbWatchService.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/OpenOptionsSmbExtensions.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/PathInformation.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/client/DiskEntryExtensions.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "9c30a78076f9",
+      "date": "2022-02-05",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/linux/syscall/Syscalls.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/root/RootFileService.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LocalLinuxFileAttributeView.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/syscall/StructGroup.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/syscall/StructPasswd.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LocalLinuxWatchService.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxCopyMove.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/syscall/SyscallException.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LinuxUserPrincipalLookupService.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/syscall/Int32Ref.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/syscall/StructInotifyEvent.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/linux/LocalLinuxFileStore.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "666f821169e9",
+      "date": "2022-03-08",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/archive/LocalArchiveFileSystemProvider.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/common/UriByteStringExtensions.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/document/DocumentFileSystemProvider.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/ArchivePath.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/sftp/SftpFileSystemProvider.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/document/DocumentFileSystemProvider.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/smb/SmbFileSystemProvider.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/Searchable.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/document/DocumentPath.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/ArchiveFileSystem.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/sftp/SftpPath.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/ArchiveFileSystemProvider.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/ByteStringListPath.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "42b50cb42cb3",
+      "date": "2022-03-26",
+      "seed": "app/src/main/res/values-vi/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-fa/strings.xml",
+        "app/src/main/res/values-it/strings.xml",
+        "app/src/main/res/values-nl/strings.xml",
+        "app/src/main/res/values-pl/strings.xml",
+        "app/src/main/res/values-ru/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/values-pt-rPT/strings.xml",
+        "app/src/main/res/values-it/strings.xml",
+        "app/src/main/res/values-nl/strings.xml",
+        "app/src/main/res/values-pt-rBR/strings.xml"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "ce593f3e6138",
+      "date": "2022-04-04",
+      "seed": "app/src/main/java/me/zhanghai/android/files/provider/archive/archiver/ArchiveReader.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/archiver/ZipFileCompat.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/nonfree/RarFile.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/archiver/ZipFileCompat.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/archiver/ArchiveException.kt",
+        "app/src/main/java/me/zhanghai/android/files/nonfree/RarArchiveEntry.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/DelegateInputStream.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/LocalArchiveFileSystem.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/PosixFileType.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/document/resolver/DocumentResolver.kt",
+        "app/src/main/java/me/zhanghai/android/files/settings/Settings.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/IsDirectoryException.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "697b6fe63464",
+      "date": "2022-05-29",
+      "seed": "app/src/main/java/me/zhanghai/android/files/coil/PathAttributesFetcher.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/coil/AppIconApplicationInfoFetcher.kt",
+        "app/src/main/java/me/zhanghai/android/files/coil/AppIconFetcher.kt",
+        "app/src/main/java/me/zhanghai/android/files/coil/AppIconPackageNameFetcher.kt",
+        "app/src/main/java/me/zhanghai/android/files/coil/CoilExtensions.kt",
+        "app/src/main/java/me/zhanghai/android/files/coil/CoilInitializer.kt",
+        "app/src/main/java/me/zhanghai/android/files/coil/PdfPageFetcher.kt",
+        "app/src/main/java/me/zhanghai/android/files/filejob/FileJobConflictDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.kt",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/permissions/PrincipalListAdapter.kt",
+        "app/src/main/java/me/zhanghai/android/files/viewer/image/ImageViewerAdapter.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileItemExtensions.kt",
+        "app/src/main/java/me/zhanghai/android/files/coil/AppIconFetcher.kt",
+        "app/src/main/java/me/zhanghai/android/files/coil/PdfPageFetcher.kt",
+        "app/src/main/java/me/zhanghai/android/files/coil/CoilInitializer.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/document/resolver/DocumentResolver.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListAdapter.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/common/AndroidFileTypeDetector.kt",
+        "app/src/main/java/me/zhanghai/android/files/settings/Settings.kt",
+        "app/src/main/java/me/zhanghai/android/files/file/MimeType.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/content/resolver/ResolverException.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "3dca5a7c6520",
+      "date": "2023-08-10",
+      "seed": "app/src/main/res/values/themes.xml",
+      "ground_truth": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/res/values/themes_material3.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values/styles.xml",
+        "app/src/main/res/values/themes_material3.xml",
+        "app/src/main/java/me/zhanghai/android/files/ui/ThemedSpeedDialView.kt",
+        "app/src/main/java/me/zhanghai/android/files/navigation/NavigationListAdapter.kt",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/res/values/colors.xml",
+        "app/src/main/res/values-night/colors.xml",
+        "app/src/main/res/values/styles_material3.xml",
+        "app/src/main/java/me/zhanghai/android/files/filelist/BreadcrumbLayout.kt",
+        "app/src/main/java/me/zhanghai/android/files/ui/CheckableItemBackground.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "7933532aeaf4",
+      "date": "2023-09-30",
+      "seed": "app/src/main/java/me/zhanghai/android/files/filelist/CreateArchiveDialogFragment.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/provider/archive/archiver/WriteArchive.kt",
+        "app/src/main/res/layout/create_archive_dialog.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileListFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/NameDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileNameDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/RenameFileDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/BreadcrumbLayout.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateFileDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/NavigateToPathDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/CreateDirectoryDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/filelist/FileItemSet.kt",
+        "app/src/main/java/me/zhanghai/android/files/util/ParcelableArgs.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "481e8484829d",
+      "date": "2024-03-03",
+      "seed": "app/src/main/res/values-zh-rCN/strings.xml",
+      "ground_truth": [
+        "app/src/main/res/values-zh-rCN/mime_types.xml"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/res/values-ar/strings.xml",
+        "app/src/main/java/me/zhanghai/android/files/storage/AddStorageDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/EditWebDavServerFragment.kt",
+        "app/src/main/res/layout/edit_webdav_server_fragment.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-bg/strings.xml"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "5800d6c76b07",
+      "date": "2024-04-19",
+      "seed": "app/src/main/java/me/zhanghai/android/files/file/ExternalStorageUri.kt",
+      "ground_truth": [
+        "app/src/main/java/me/zhanghai/android/files/storage/AddExternalStorageShortcutFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/AddStorageDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/EditExternalStorageShortcutDialogFragment.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/storage/ExternalStorageShortcut.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/AddExternalStorageShortcutFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/EditExternalStorageShortcutDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/file/DocumentUri.kt",
+        "app/src/main/java/me/zhanghai/android/files/compat/DocumentsContractCompat.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/AddStorageDialogFragment.kt",
+        "app/src/main/java/me/zhanghai/android/files/app/AppUpgraders.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/EditExternalStorageShortcutDialogActivity.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/AddExternalStorageShortcutActivity.kt",
+        "app/src/main/java/me/zhanghai/android/files/util/IntentExtensions.kt"
+      ]
+    },
+    {
+      "repo": "zhanghai/MaterialFiles",
+      "commit": "c8d13ec6cf00",
+      "date": "2026-09-20",
+      "seed": "app/src/main/java/me/zhanghai/android/files/nonfree/CrashlyticsInitializer.kt",
+      "ground_truth": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/me/zhanghai/android/files/app/AppInitializers.kt"
+      ],
+      "hybrid_top_10": [
+        "app/src/main/java/me/zhanghai/android/files/app/AppInitializers.kt",
+        "app/src/main/java/me/zhanghai/android/files/theme/custom/CustomThemeHelper.kt",
+        "app/src/main/java/me/zhanghai/android/files/fileproperties/apk/ApkInfoLiveData.kt",
+        "app/src/main/java/me/zhanghai/android/files/theme/night/NightModeHelper.kt",
+        "app/src/main/java/me/zhanghai/android/files/hiddenapi/HiddenApi.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/StorageVolumeListLiveData.kt",
+        "app/src/main/java/me/zhanghai/android/files/provider/ftp/client/Client.kt",
+        "app/src/main/java/me/zhanghai/android/files/settings/Settings.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/FtpServerAuthenticator.kt",
+        "app/src/main/java/me/zhanghai/android/files/storage/SmbServerAuthenticator.kt"
+      ]
     }
-  ]
+  ],
+  "codebert_subset": {
+    "cases": 78,
+    "repositories": [
+      "AntennaPod/AntennaPod",
+      "TeamNewPipe/NewPipe"
+    ],
+    "methods": {
+      "semantic": {
+        "cases": 78,
+        "precision_at_5": 0.1436,
+        "recall_at_10": 0.3051,
+        "mrr": 0.3286,
+        "f1_at_10": 0.1292
+      },
+      "semantic_codebert": {
+        "cases": 78,
+        "precision_at_5": 0.1,
+        "recall_at_10": 0.2284,
+        "mrr": 0.247,
+        "f1_at_10": 0.0978
+      },
+      "hybrid": {
+        "cases": 78,
+        "precision_at_5": 0.1897,
+        "recall_at_10": 0.4121,
+        "mrr": 0.4704,
+        "f1_at_10": 0.172
+      },
+      "hybrid_codebert": {
+        "cases": 78,
+        "precision_at_5": 0.1897,
+        "recall_at_10": 0.3961,
+        "mrr": 0.4515,
+        "f1_at_10": 0.1664
+      }
+    },
+    "per_repository": {
+      "AntennaPod/AntennaPod": {
+        "keyword": {
+          "cases": 40,
+          "precision_at_5": 0.08,
+          "recall_at_10": 0.1794,
+          "mrr": 0.2719,
+          "f1_at_10": 0.0696
+        },
+        "structural": {
+          "cases": 40,
+          "precision_at_5": 0.13,
+          "recall_at_10": 0.3168,
+          "mrr": 0.3876,
+          "f1_at_10": 0.1477
+        },
+        "semantic": {
+          "cases": 40,
+          "precision_at_5": 0.125,
+          "recall_at_10": 0.3038,
+          "mrr": 0.2981,
+          "f1_at_10": 0.1237
+        },
+        "history": {
+          "cases": 40,
+          "precision_at_5": 0.095,
+          "recall_at_10": 0.2508,
+          "mrr": 0.2844,
+          "f1_at_10": 0.1037
+        },
+        "hybrid": {
+          "cases": 40,
+          "precision_at_5": 0.19,
+          "recall_at_10": 0.4209,
+          "mrr": 0.5161,
+          "f1_at_10": 0.1824
+        },
+        "semantic_codebert": {
+          "cases": 40,
+          "precision_at_5": 0.07,
+          "recall_at_10": 0.1766,
+          "mrr": 0.201,
+          "f1_at_10": 0.0791
+        },
+        "hybrid_codebert": {
+          "cases": 40,
+          "precision_at_5": 0.2,
+          "recall_at_10": 0.3925,
+          "mrr": 0.469,
+          "f1_at_10": 0.1759
+        }
+      },
+      "TeamNewPipe/NewPipe": {
+        "keyword": {
+          "cases": 38,
+          "precision_at_5": 0.0474,
+          "recall_at_10": 0.1055,
+          "mrr": 0.1347,
+          "f1_at_10": 0.0458
+        },
+        "structural": {
+          "cases": 38,
+          "precision_at_5": 0.0579,
+          "recall_at_10": 0.2454,
+          "mrr": 0.1656,
+          "f1_at_10": 0.0889
+        },
+        "semantic": {
+          "cases": 38,
+          "precision_at_5": 0.1632,
+          "recall_at_10": 0.3065,
+          "mrr": 0.3607,
+          "f1_at_10": 0.135
+        },
+        "history": {
+          "cases": 38,
+          "precision_at_5": 0.1263,
+          "recall_at_10": 0.2685,
+          "mrr": 0.3084,
+          "f1_at_10": 0.1114
+        },
+        "hybrid": {
+          "cases": 38,
+          "precision_at_5": 0.1895,
+          "recall_at_10": 0.4029,
+          "mrr": 0.4223,
+          "f1_at_10": 0.161
+        },
+        "semantic_codebert": {
+          "cases": 38,
+          "precision_at_5": 0.1316,
+          "recall_at_10": 0.2828,
+          "mrr": 0.2953,
+          "f1_at_10": 0.1175
+        },
+        "hybrid_codebert": {
+          "cases": 38,
+          "precision_at_5": 0.1789,
+          "recall_at_10": 0.3999,
+          "mrr": 0.4331,
+          "f1_at_10": 0.1563
+        }
+      }
+    },
+    "note": "Provisional subset comparison; extending CodeBERT to the full case set is deferred future work."
+  },
+  "repository_selection": [
+    "Included: the four repositories from the previous benchmark (AntennaPod, NewPipe, android/architecture-samples, Etar Calendar) plus MaterialFiles (767 eligible commits, 990 source files at HEAD), Tusky (697 eligible, 816 source files) and syncthing-android (62 eligible, 192 source files), each sampled at up to 40 cases.",
+    "Excluded before scoring: AmazeFileManager (only 11 eligible commits), nextcloud-android (2,124 source files at HEAD, over the 1,500-file size cap for benchmark compute), and fdroidclient (clone failed: repository not publicly resolvable at that URL).",
+    "CodeBERT embeddings were computed for AntennaPod and NewPipe cases; extending CodeBERT scoring to the remaining repositories is deferred future work."
+  ],
+  "benchmark_run": {
+    "elapsed_seconds": 394.5,
+    "embedding_cache_entries_before": 11365,
+    "embedding_cache_entries_after": 11729,
+    "new_embeddings_computed": 364,
+    "embedding_cache_total": 11729,
+    "note": "Final metrics computed from the completed 248-case TF-IDF benchmark and the 78-case CodeBERT subset using the embedding cache built across sessions (11,729 document embeddings total); extending CodeBERT to all 248 cases is deferred."
+  }
 }

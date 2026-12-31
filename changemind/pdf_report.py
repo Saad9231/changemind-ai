@@ -1105,17 +1105,19 @@ def _evaluation_section(doc: _Doc, evaluation: dict,
                      if repo_bits else "."))
     doc.paragraph(intro, size=9.0)
 
-    order = [("hybrid", "Hybrid (ChangeMind)"),
+    order = [("hybrid", "Hybrid (TF-IDF)"),
+             ("hybrid_codebert", "Hybrid (CodeBERT)"),
              ("keyword", "Keyword baseline"),
              ("structural", "Structural only"),
-             ("semantic", "Semantic only"),
+             ("semantic", "Semantic only (TF-IDF)"),
+             ("semantic_codebert", "Semantic only (CodeBERT)"),
              ("history", "History only")]
     rows = []
     for key, label in order:
         metrics = _as_dict(methods.get(key))
         if not metrics:
             continue
-        is_hybrid = key == "hybrid"
+        is_hybrid = key.startswith("hybrid")
         font = "bold" if is_hybrid else "regular"
         color = NAVY if is_hybrid else INK
         rows.append([
@@ -1138,7 +1140,7 @@ def _evaluation_section(doc: _Doc, evaluation: dict,
              {"title": "F1@10", "width": 76, "align": "right"}],
             rows)
         hybrid = _as_dict(methods.get("hybrid"))
-        baselines = {k: _as_dict(methods.get(k)) for k, _ in order[1:]
+        baselines = {k: _as_dict(methods.get(k)) for k, _ in order[2:]
                      if _as_dict(methods.get(k))}
         if hybrid and baselines:
             best_key = max(baselines,
@@ -1146,16 +1148,37 @@ def _evaluation_section(doc: _Doc, evaluation: dict,
             best = baselines[best_key]
             hybrid_f1 = _num(hybrid.get("f1_at_10"))
             best_f1 = _num(best.get("f1_at_10"))
-            rel = (f" ({(hybrid_f1 - best_f1) / best_f1 * 100:.1f}% "
-                   f"relative improvement)" if best_f1 > 0 else "")
+            if hybrid_f1 > best_f1:
+                rel = (f" ({(hybrid_f1 - best_f1) / best_f1 * 100:.1f}% "
+                       f"relative improvement)" if best_f1 > 0 else "")
+                verdict = (
+                    f"The hybrid (TF-IDF) score outperformed the "
+                    f"strongest single-signal baseline ({best_key} only, "
+                    f"F1@10 {_metric(best_f1)}) with F1@10 "
+                    f"{_metric(hybrid_f1)}{rel}. ")
+            else:
+                verdict = (
+                    f"The hybrid (TF-IDF) score reached F1@10 "
+                    f"{_metric(hybrid_f1)} against the strongest "
+                    f"single-signal baseline ({best_key} only, F1@10 "
+                    f"{_metric(best_f1)}). ")
+            comparison = _as_dict(evaluation.get("codebert_comparison"))
+            if comparison:
+                verdict += (
+                    f"Hybrid (CodeBERT) versus hybrid (TF-IDF) on "
+                    f"identical cases: F1@10 delta "
+                    f"{_num(comparison.get('f1_at_10_delta')):+.4f}, "
+                    f"MRR delta "
+                    f"{_num(comparison.get('mrr_delta')):+.4f}; the "
+                    f"predeclared adoption rule was "
+                    f"{'met' if comparison.get('rule_met') else 'not met'}"
+                    f", and TF-IDF remains the shipped default for a "
+                    f"light install. ")
             doc.paragraph(
-                f"The hybrid score outperformed the strongest single-"
-                f"signal baseline ({best_key} only, F1@10 "
-                f"{_metric(best_f1)}) with F1@10 {_metric(hybrid_f1)}"
-                f"{rel}, which is why the three signals are combined. "
-                f"Co-change prediction is a proxy for impact, so these "
-                f"numbers should be read as ranking quality, not as "
-                f"proof that a flagged file will break.",
+                verdict
+                + "Co-change prediction is a proxy for impact, so these "
+                "numbers should be read as ranking quality, not as "
+                "proof that a flagged file will break.",
                 size=9.0)
     tuning = _as_dict(evaluation.get("weight_tuning"))
     if tuning and tuning.get("adopt_tuned_weights") is False:

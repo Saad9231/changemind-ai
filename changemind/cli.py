@@ -86,6 +86,10 @@ def build_parser() -> argparse.ArgumentParser:
                                "this file")
     evaluate.add_argument("--labels",
                           help="Labelled JSON file (see README format)")
+    evaluate.add_argument("--semantic", choices=["tfidf", "both"],
+                          default="tfidf",
+                          help="Also benchmark CodeBERT embeddings "
+                               "(needs the optional dependencies)")
     return parser
 
 
@@ -134,7 +138,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.repo:
                 from .evaluation import run_evaluation_cli
                 run_evaluation_cli(args.repo, commits=args.commits,
-                                   out=args.out, markdown=args.markdown)
+                                   out=args.out, markdown=args.markdown,
+                                   semantic=args.semantic)
             elif args.labels:
                 try:
                     result = evaluate_file(args.labels)

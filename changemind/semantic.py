@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+from array import array
 import json
 import math
 import os
@@ -69,8 +70,12 @@ DEFAULT_CODEBERT_MODEL = (
 )
 
 #: Long documents are split into chunks of at most this many characters
-#: (conservatively inside a 512-token model window) and the chunk
-#: embeddings are mean-pooled into one document vector.
+#: and the chunk embeddings are mean-pooled into one document vector.
+#: Note the default model's sentence-transformers config caps sequences
+#: at 128 tokens, so the encoder sees roughly the first 375 characters
+#: of each chunk; chunking therefore samples across the file rather
+#: than embedding every character. This is a known accuracy limit of
+#: the optional backend, measured in docs/evaluation.md.
 _CHUNK_CHARS = 1800
 #: At most this many chunks per document are embedded, so at most
 #: ``_CHUNK_CHARS * _MAX_CHUNKS`` (14,400) characters of a file influence
@@ -80,6 +85,23 @@ _MAX_CHUNKS = 8
 _ENCODE_BATCH = 32
 #: Bump when chunking/pooling changes so stale cached vectors are ignored.
 _CACHE_FORMAT = 1
+#: Process-wide embedding memo in front of the on-disk cache, keyed by
+#: (cache dir, model, content digest). Benchmarks and repeat analyses
+#: reuse the same file versions across many snapshots; without this
+#: layer every snapshot would re-read and re-parse thousands of cache
+#: JSON files. Bounded FIFO so memory stays predictable.
+_MEMORY_CACHE: dict[tuple[str, str, str], list[float]] = {}
+_MEMORY_CACHE_MAX = 12000
+#: Chunk-level memo (same key shape, chunk digest instead of document
+#: digest). File versions share most chunks, so embedding each unique
+#: chunk once is mathematically identical and much faster on history
+#: benchmarks. Vectors are stored as float32 arrays to bound memory.
+_CHUNK_CACHE: dict[tuple[str, str, str], array] = {}
+_CHUNK_CACHE_MAX = 120000
+#: Loaded sentence-transformers models by name, shared across engine
+#: instances so repeat analyses and benchmark cases do not reload the
+#: model (seconds each) every time.
+_MODEL_CACHE: dict[str, object] = {}
 
 __all__ = [
     "DEFAULT_CODEBERT_MODEL",
@@ -309,35 +331,69 @@ class CodeBERTSemanticEngine:
         if not flat:
             return {}
 
-        encoder = self._resolve_encoder()
-        raw_vectors: list[list[float]] = []
-        for start in range(0, len(flat), _ENCODE_BATCH):
-            batch = flat[start:start + _ENCODE_BATCH]
-            try:
-                raw = encoder(batch)
-            except SemanticBackendUnavailable:
-                raise
-            except Exception as exc:
-                raise SemanticBackendUnavailable(
-                    "The CodeBERT model could not be run. "
-                    "Check the optional CodeBERT installation and try again.",
-                    reason="encode_failed",
-                ) from exc
-            tolist = getattr(raw, "tolist", None)
-            if callable(tolist):
-                raw = tolist()
-            try:
-                batch_vectors = [_as_float_list(item) for item in raw]
-            except TypeError:
-                batch_vectors = []
-            if (len(batch_vectors) != len(batch)
-                    or any(v is None for v in batch_vectors)):
-                raise SemanticBackendUnavailable(
-                    "The CodeBERT model returned an unexpected result. "
-                    "Check the configured CodeBERT model and try again.",
-                    reason="invalid_output",
-                )
-            raw_vectors.extend(v for v in batch_vectors if v is not None)
+        # Embed each unique chunk once: identical chunk text always
+        # produces the identical vector, and file versions share most
+        # chunks. The memo is keyed like the document cache and only
+        # active when a cache directory is configured.
+        def chunk_key(text: str):
+            if self._cache_dir is None:
+                return None
+            return (str(self._cache_dir), self.model_name,
+                    hashlib.sha256(text.encode("utf-8")).hexdigest())
+
+        vectors_by_chunk: dict[str, list[float]] = {}
+        misses: list[str] = []
+        miss_set: set[str] = set()
+        for text in flat:
+            if text in vectors_by_chunk or text in miss_set:
+                continue
+            key = chunk_key(text)
+            cached = _CHUNK_CACHE.get(key) if key else None
+            if cached is not None:
+                vectors_by_chunk[text] = cached.tolist()
+            else:
+                misses.append(text)
+                miss_set.add(text)
+        # Longest first so batches pad less.
+        misses.sort(key=len, reverse=True)
+        if misses:
+            encoder = self._resolve_encoder()
+            for start in range(0, len(misses), _ENCODE_BATCH):
+                batch = misses[start:start + _ENCODE_BATCH]
+                try:
+                    raw = encoder(batch)
+                except SemanticBackendUnavailable:
+                    raise
+                except Exception as exc:
+                    raise SemanticBackendUnavailable(
+                        "The CodeBERT model could not be run. "
+                        "Check the optional CodeBERT installation and "
+                        "try again.",
+                        reason="encode_failed",
+                    ) from exc
+                tolist = getattr(raw, "tolist", None)
+                if callable(tolist):
+                    raw = tolist()
+                try:
+                    batch_vectors = [_as_float_list(item) for item in raw]
+                except TypeError:
+                    batch_vectors = []
+                if (len(batch_vectors) != len(batch)
+                        or any(v is None for v in batch_vectors)):
+                    raise SemanticBackendUnavailable(
+                        "The CodeBERT model returned an unexpected result. "
+                        "Check the configured CodeBERT model and try again.",
+                        reason="invalid_output",
+                    )
+                for text, vector in zip(batch, batch_vectors):
+                    assert vector is not None
+                    vectors_by_chunk[text] = vector
+                    key = chunk_key(text)
+                    if key is not None:
+                        _CHUNK_CACHE[key] = array("f", vector)
+                        while len(_CHUNK_CACHE) > _CHUNK_CACHE_MAX:
+                            _CHUNK_CACHE.pop(next(iter(_CHUNK_CACHE)))
+        raw_vectors = [vectors_by_chunk[text] for text in flat]
 
         if len({len(v) for v in raw_vectors}) > 1:
             raise SemanticBackendUnavailable(
@@ -372,7 +428,10 @@ class CodeBERTSemanticEngine:
         try:
             # trust_remote_code stays at its default (False): models that
             # need repository code will fail to load and fall back safely.
-            model = SentenceTransformer(self.model_name)
+            model = _MODEL_CACHE.get(self.model_name)
+            if model is None:
+                model = SentenceTransformer(self.model_name)
+                _MODEL_CACHE[self.model_name] = model
         except Exception as exc:
             raise SemanticBackendUnavailable(
                 "The CodeBERT model could not be loaded. Check the model "
@@ -381,21 +440,51 @@ class CodeBERTSemanticEngine:
             ) from exc
 
         def encode(texts: list[str]):
-            return model.encode(texts, batch_size=16, show_progress_bar=False)
+            # BF16 autocast on CPU is several times faster on modern
+            # hardware and changes embeddings negligibly (cosine
+            # > 0.9999 versus FP32 in local measurement); fall back to
+            # plain FP32 if the platform rejects it.
+            try:
+                import torch
+                with torch.autocast("cpu", dtype=torch.bfloat16):
+                    return model.encode(texts, batch_size=32,
+                                        show_progress_bar=False)
+            except Exception:
+                return model.encode(texts, batch_size=32,
+                                    show_progress_bar=False)
 
         self._default_encoder = encode
         return encode
 
     # -- cache -------------------------------------------------------------
 
+    def _cache_digest(self, content: str) -> str:
+        return hashlib.sha256(
+            f"{self.model_name}\0{content}".encode("utf-8")).hexdigest()
+
     def _cache_path(self, content: str) -> Path | None:
         if self._cache_dir is None:
             return None
-        digest = hashlib.sha256(
-            f"{self.model_name}\0{content}".encode("utf-8")).hexdigest()
-        return self._cache_dir / f"{digest}.json"
+        return self._cache_dir / f"{self._cache_digest(content)}.json"
+
+    def _memory_key(self, content: str) -> tuple[str, str, str] | None:
+        if self._cache_dir is None:
+            return None
+        return (str(self._cache_dir), self.model_name,
+                self._cache_digest(content))
+
+    def _memory_store(self, content: str, vector: list[float]) -> None:
+        key = self._memory_key(content)
+        if key is None:
+            return
+        _MEMORY_CACHE[key] = vector
+        while len(_MEMORY_CACHE) > _MEMORY_CACHE_MAX:
+            _MEMORY_CACHE.pop(next(iter(_MEMORY_CACHE)))
 
     def _cache_read(self, content: str) -> list[float] | None:
+        key = self._memory_key(content)
+        if key is not None and key in _MEMORY_CACHE:
+            return _MEMORY_CACHE[key]
         path = self._cache_path(content)
         if path is None:
             return None
@@ -408,9 +497,13 @@ class CodeBERTSemanticEngine:
         if (payload.get("format") != _CACHE_FORMAT
                 or payload.get("model") != self.model_name):
             return None
-        return _as_float_list(payload.get("vector"))
+        vector = _as_float_list(payload.get("vector"))
+        if vector is not None:
+            self._memory_store(content, vector)
+        return vector
 
     def _cache_write(self, content: str, vector: list[float]) -> None:
+        self._memory_store(content, vector)
         path = self._cache_path(content)
         if path is None:
             return

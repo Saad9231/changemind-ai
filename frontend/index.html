@@ -994,13 +994,16 @@ $("#history-clear").addEventListener("click",async()=>{
 
 /* ---------- evaluation charts (inline SVG, real API data only) ---------- */
 const EVAL_METHODS=[["keyword","Keyword"],["structural","Structural"],
-  ["semantic","Semantic"],["history","History"],["hybrid","Hybrid"]];
+  ["semantic","Semantic TF-IDF"],["semantic_codebert","Semantic CodeBERT"],
+  ["history","History"],["hybrid","Hybrid TF-IDF"],
+  ["hybrid_codebert","Hybrid CodeBERT"]];
 const EVAL_METRICS=[["precision_at_5","Precision@5","#60a5fa"],
   ["recall_at_10","Recall@10","#2dd4bf"],["mrr","MRR","#fbbf24"],
   ["f1_at_10","F1@10","#34d399"]];
 function groupedBarChart(methods){
-  const W=780,H=400,L=52,R=16,T=34,B=52,ymax=0.6;
-  const plotW=W-L-R,plotH=H-T-B,groupW=plotW/EVAL_METHODS.length;
+  const shown=EVAL_METHODS.filter(([key])=>methods[key]);
+  const W=Math.max(780,shown.length*150),H=400,L=52,R=16,T=34,B=52,ymax=0.6;
+  const plotW=W-L-R,plotH=H-T-B,groupW=plotW/shown.length;
   const barW=Math.min(26,(groupW-34)/EVAL_METRICS.length);
   const y=v=>T+plotH-(v/ymax)*plotH;
   let out="";
@@ -1009,32 +1012,35 @@ function groupedBarChart(methods){
     out+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#1e2c47" stroke-width="1"/>`+
       `<text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="11" fill="#64748f" font-family="monospace">${v.toFixed(2)}</text>`;
   }
-  EVAL_METHODS.forEach(([key,label],gi)=>{
+  shown.forEach(([key,label],gi)=>{
     const gx=L+gi*groupW,barsW=barW*EVAL_METRICS.length+6*(EVAL_METRICS.length-1);
-    const x0=gx+(groupW-barsW)/2;
-    if(key==="hybrid")
+    const x0=gx+(groupW-barsW)/2,isHybrid=key.startsWith("hybrid");
+    if(isHybrid)
       out+=`<rect x="${gx+5}" y="${T-14}" width="${groupW-10}" height="${plotH+14}" rx="10" fill="rgba(45,212,191,.07)" stroke="rgba(45,212,191,.35)"/>`;
     EVAL_METRICS.forEach(([metric,mlabel,color],mi)=>{
       const v=methods[key][metric],x=x0+mi*(barW+6),yy=y(v);
-      out+=`<rect x="${x}" y="${yy}" width="${barW}" height="${T+plotH-yy}" rx="3" fill="${color}" ${key==="hybrid"?'stroke="#eafffb" stroke-width="1"':""}><title>${label} ${mlabel}: ${v.toFixed(4)}</title></rect>`+
+      out+=`<rect x="${x}" y="${yy}" width="${barW}" height="${T+plotH-yy}" rx="3" fill="${color}" ${isHybrid?'stroke="#eafffb" stroke-width="1"':""}><title>${label} ${mlabel}: ${v.toFixed(4)}</title></rect>`+
         `<text x="${x+barW/2}" y="${yy-5}" text-anchor="middle" font-size="10" fill="#cbd5e1" font-family="monospace">${v.toFixed(2)}</text>`;
     });
-    out+=`<text x="${gx+groupW/2}" y="${H-B+22}" text-anchor="middle" font-size="13" font-weight="${key==="hybrid"?"700":"550"}" fill="${key==="hybrid"?"#2dd4bf":"#93a4bd"}">${label}</text>`;
+    out+=`<text x="${gx+groupW/2}" y="${H-B+22}" text-anchor="middle" font-size="12.5" font-weight="${isHybrid?"700":"550"}" fill="${isHybrid?"#2dd4bf":"#93a4bd"}">${label}</text>`;
   });
   out+=`<line x1="${L}" y1="${T+plotH}" x2="${W-R}" y2="${T+plotH}" stroke="#2a3c5f" stroke-width="1.5"/>`+
     `<text x="${L}" y="18" font-size="11" fill="#64748f">Score (axis 0 to 0.60) — higher is better</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grouped bar chart comparing keyword, structural, semantic, history and hybrid methods across Precision at 5, Recall at 10, MRR and F1 at 10. Hybrid is highest on every metric."><title>Method comparison</title>${out}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grouped bar chart comparing ranking methods across Precision at 5, Recall at 10, MRR and F1 at 10."><title>Method comparison</title>${out}</svg>`;
 }
 function perRepoChart(repositories){
   const rows=repositories.map(r=>({
     name:r.name.split("/").pop(),cases:r.cases,
     hybrid:r.methods.hybrid.f1_at_10,
+    hybridCodebert:r.methods.hybrid_codebert?r.methods.hybrid_codebert.f1_at_10:null,
     bestBaseline:Math.max(r.methods.keyword.f1_at_10,r.methods.structural.f1_at_10,
-      r.methods.semantic.f1_at_10,r.methods.history.f1_at_10)}));
-  const W=780,rowH=58,T=30,L=190,R=120,ymax=0.4;
+      r.methods.semantic.f1_at_10,r.methods.history.f1_at_10,
+      r.methods.semantic_codebert?r.methods.semantic_codebert.f1_at_10:0)}));
+  const W=780,rowH=58,T=30,L=190,R=120;
+  const ymax=Math.max(0.4,Math.ceil(Math.max(...rows.map(r=>Math.max(r.hybrid,r.hybridCodebert||0,r.bestBaseline)))*10)/10);
   const H=T+rows.length*rowH+16,plotW=W-L-R;
   const x=v=>L+(v/ymax)*plotW;
-  let out=`<text x="${L}" y="16" font-size="11" fill="#64748f">Hybrid F1@10 by repository (axis 0 to 0.40) — tick marks the best single-signal baseline</text>`;
+  let out=`<text x="${L}" y="16" font-size="11" fill="#64748f">Hybrid (TF-IDF) F1@10 by repository (axis 0 to ${ymax.toFixed(2)}) — amber tick: best single-signal baseline, white tick: hybrid (CodeBERT)</text>`;
   for(let g=0;g<=4;g++){
     const v=ymax*g/4,xx=x(v);
     out+=`<line x1="${xx}" y1="${T}" x2="${xx}" y2="${H-16}" stroke="#1e2c47"/>`+
@@ -1045,27 +1051,29 @@ function perRepoChart(repositories){
     out+=`<text x="${L-12}" y="${yy+16}" text-anchor="end" font-size="13" font-weight="600" fill="#e6edf7">${esc(r.name)}</text>`+
       `<text x="${L-12}" y="${yy+33}" text-anchor="end" font-size="11" fill="#64748f">${r.cases} cases</text>`+
       `<rect x="${L}" y="${yy}" width="${x(r.hybrid)-L}" height="24" rx="5" fill="#2dd4bf"><title>${esc(r.name)} hybrid F1@10: ${r.hybrid.toFixed(4)} (${r.cases} cases)</title></rect>`+
-      `<line x1="${x(r.bestBaseline)}" y1="${yy-4}" x2="${x(r.bestBaseline)}" y2="${yy+28}" stroke="#fbbf24" stroke-width="2.5"><title>Best baseline F1@10: ${r.bestBaseline.toFixed(4)}</title></line>`+
-      `<text x="${x(r.hybrid)+9}" y="${yy+17}" font-size="12" fill="#cbd5e1" font-family="monospace">${r.hybrid.toFixed(4)}</text>`;
+      `<line x1="${x(r.bestBaseline)}" y1="${yy-4}" x2="${x(r.bestBaseline)}" y2="${yy+28}" stroke="#fbbf24" stroke-width="2.5"><title>Best single-signal baseline F1@10: ${r.bestBaseline.toFixed(4)}</title></line>`+
+      (r.hybridCodebert!==null?`<line x1="${x(r.hybridCodebert)}" y1="${yy-4}" x2="${x(r.hybridCodebert)}" y2="${yy+28}" stroke="#eafffb" stroke-width="2.5"><title>Hybrid (CodeBERT) F1@10: ${r.hybridCodebert.toFixed(4)}</title></line>`:"")+
+      `<text x="${x(Math.max(r.hybrid,r.hybridCodebert||0))+9}" y="${yy+17}" font-size="12" fill="#cbd5e1" font-family="monospace">${r.hybrid.toFixed(4)}</text>`;
   });
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bar chart of hybrid F1 at 10 for each evaluated repository, with cases count and best baseline marker."><title>Hybrid F1@10 by repository</title>${out}</svg>`;
 }
-function evalCallouts(methods,cases){
-  const hybrid=methods.hybrid;
-  const bestF1=Math.max(methods.keyword.f1_at_10,methods.structural.f1_at_10,
-    methods.semantic.f1_at_10,methods.history.f1_at_10);
-  const bestRecall=Math.max(methods.keyword.recall_at_10,methods.structural.recall_at_10,
-    methods.semantic.recall_at_10,methods.history.recall_at_10);
-  const pct=(a,b)=>"+"+Math.round((a/b-1)*100)+"%";
+function evalCallouts(methods,cases,repoCount){
+  const hybrid=methods.hybrid,cb=methods.hybrid_codebert;
+  const singles=[methods.keyword,methods.structural,methods.semantic,
+    methods.history,methods.semantic_codebert].filter(Boolean);
+  const bestF1=Math.max(...singles.map(m=>m.f1_at_10));
+  const pct=(a,b)=>(a>=b?"+":"")+Math.round((a/b-1)*100)+"%";
   const cards=[
-    ["Hybrid F1@10",hybrid.f1_at_10.toFixed(4),
+    ["Hybrid (TF-IDF) F1@10",hybrid.f1_at_10.toFixed(4),
      pct(hybrid.f1_at_10,bestF1)+" vs best single-signal baseline ("+bestF1.toFixed(4)+")"],
-    ["Hybrid Recall@10",hybrid.recall_at_10.toFixed(4),
-     pct(hybrid.recall_at_10,bestRecall)+" vs best baseline — co-changed files found in top 10"],
-    ["Hybrid MRR",hybrid.mrr.toFixed(4),
+    cb?["Hybrid (CodeBERT) F1@10",cb.f1_at_10.toFixed(4),
+     (cb.f1_at_10-hybrid.f1_at_10>=0?"+":"")+(cb.f1_at_10-hybrid.f1_at_10).toFixed(4)+" vs hybrid (TF-IDF) on identical cases"]
+      :["Hybrid Recall@10",hybrid.recall_at_10.toFixed(4),
+     "Co-changed files found in the top 10"],
+    ["Hybrid (TF-IDF) MRR",hybrid.mrr.toFixed(4),
      "First correct file ranks near the top of the list"],
     ["Labelled cases",String(cases),
-     "Real commits from 4 public Android repositories"]];
+     "Real commits from "+repoCount+" public Android repositories"]];
   return `<div class="callout-grid">${cards.map(([label,value,sub])=>`
     <div class="callout"><div class="label">${label}</div>
     <div class="value">${value}</div><div class="sub">${sub}</div></div>`).join("")}</div>`;
@@ -1079,9 +1087,9 @@ async function loadEvaluation(){
   try{
     const data=await api("/api/evaluation");
     evaluationLoaded=true;
-    const labels={keyword:"Keyword",structural:"Structural only",semantic:"Semantic only (TF-IDF)",history:"History only",hybrid:"Hybrid (shipped weights)",hybrid_tuned:"Hybrid (tuned weights)"};
+    const labels={keyword:"Keyword",structural:"Structural only",semantic:"Semantic only (TF-IDF)",semantic_codebert:"Semantic only (CodeBERT)",history:"History only",hybrid:"Hybrid (TF-IDF, shipped weights)",hybrid_codebert:"Hybrid (CodeBERT, shipped weights)",hybrid_tuned:"Hybrid (tuned weights)"};
     const rows=Object.entries(data.aggregate.methods).map(([name,m])=>`
-      <tr${name==="hybrid"?' class="hybrid-row"':""}><td>${esc(labels[name]||name)}</td><td class="mono">${m.precision_at_5.toFixed(4)}</td>
+      <tr${name.startsWith("hybrid")?' class="hybrid-row"':""}><td>${esc(labels[name]||name)}</td><td class="mono">${m.precision_at_5.toFixed(4)}</td>
       <td class="mono">${m.recall_at_10.toFixed(4)}</td><td class="mono">${m.mrr.toFixed(4)}</td>
       <td class="mono">${m.f1_at_10.toFixed(4)}</td></tr>`).join("");
     const repos=data.repositories.map(r=>`
@@ -1090,16 +1098,23 @@ async function loadEvaluation(){
       <td class="mono">${r.mean_ground_truth}</td></tr>`).join("");
     const t=data.weight_tuning;
     box.innerHTML=`
-      ${evalCallouts(data.aggregate.methods,data.aggregate.cases)}
+      ${evalCallouts(data.aggregate.methods,data.aggregate.cases,data.repositories.length)}
       <div class="card">
         <h2>Method comparison</h2>
-        <p class="muted small" style="margin-top:5px">Every method ranks the same ${data.aggregate.cases} real commits. The hybrid combination beats each single signal on every metric.</p>
+        <p class="muted small" style="margin-top:5px">Every method ranks the same ${data.aggregate.cases} real commits from ${data.repositories.length} public Android repositories, on identical candidate sets.</p>
         <div class="chart-scroll" style="margin-top:12px">${groupedBarChart(data.aggregate.methods)}</div>
         <div class="chart-legend">${EVAL_METRICS.map(([k,label,color])=>`<span><i style="background:${color}"></i>${label}</span>`).join("")}</div>
       </div>
+      ${data.codebert_subset?`<div class="card">
+        <h2>CodeBERT versus TF-IDF (subset)</h2>
+        <p class="muted small" style="margin-top:5px">CodeBERT was benchmarked on a ${data.codebert_subset.cases}-case subset (${esc(data.codebert_subset.repositories.join(", "))}) on identical cases and candidates. Extending CodeBERT to the full ${data.aggregate.cases}-case set is deferred future work, so this comparison is provisional.</p>
+        <div class="table-wrap" style="margin-top:14px"><table style="min-width:560px">
+          <thead><tr><th>Method</th><th>Precision@5</th><th>Recall@10</th><th>MRR</th><th>F1@10</th></tr></thead>
+          <tbody>${Object.entries(data.codebert_subset.methods).map(([name,m])=>`<tr${name.startsWith("hybrid")?' class="hybrid-row"':""}><td>${esc(labels[name]||name)}</td><td class="mono">${m.precision_at_5.toFixed(4)}</td><td class="mono">${m.recall_at_10.toFixed(4)}</td><td class="mono">${m.mrr.toFixed(4)}</td><td class="mono">${m.f1_at_10.toFixed(4)}</td></tr>`).join("")}</tbody></table></div>
+      </div>`:""}
       <div class="card">
         <h2>Hybrid F1@10 by repository</h2>
-        <p class="muted small" style="margin-top:5px">Teal bar is the hybrid method; the amber tick is the best single-signal baseline on that repository.</p>
+        <p class="muted small" style="margin-top:5px">Teal bar is hybrid (TF-IDF); the amber tick is the best single-signal baseline and the white tick is hybrid (CodeBERT) on that repository.</p>
         <div class="chart-scroll" style="margin-top:12px">${perRepoChart(data.repositories)}</div>
       </div>
       <div class="card">
@@ -1114,7 +1129,8 @@ async function loadEvaluation(){
         <div class="table-wrap" style="margin-top:10px"><table style="min-width:560px">
           <thead><tr><th>Repository</th><th>Cases</th><th>Commit dates</th><th>Mean ground truth</th></tr></thead>
           <tbody>${repos}</tbody></table></div>
-        <p class="muted small" style="margin-top:12px">Weight tuning on ${t.validation_cases} older validation cases, checked on ${t.test_cases} newer held-out cases: tuned structural ${t.tuned_weights.structural}, semantic ${t.tuned_weights.semantic}, history ${t.tuned_weights.history} — ${t.adopt_tuned_weights?"adopted as defaults":"shipped weights kept"} under the predeclared adoption rule. Full methodology and limitations are in <span class="mono">docs/evaluation.md</span>.</p>
+        ${data.codebert_comparison?`<p class="muted small" style="margin-top:12px">CodeBERT (${esc(data.codebert_comparison.model)}) versus TF-IDF on identical cases: hybrid F1@10 delta ${data.codebert_comparison.f1_at_10_delta>=0?"+":""}${data.codebert_comparison.f1_at_10_delta.toFixed(4)}, MRR delta ${data.codebert_comparison.mrr_delta>=0?"+":""}${data.codebert_comparison.mrr_delta.toFixed(4)}. Predeclared rule ${data.codebert_comparison.rule_met?"met — CodeBERT is recommended for accuracy":"not met — TF-IDF remains the recommended backend"}; TF-IDF stays the shipped default for a light install either way.</p>`:""}
+        <p class="muted small" style="margin-top:12px">Weight tuning (${esc(t.semantic_backend||"tfidf")} semantic) on ${t.validation_cases} older validation cases, checked on ${t.test_cases} newer held-out cases: tuned structural ${t.tuned_weights.structural}, semantic ${t.tuned_weights.semantic}, history ${t.tuned_weights.history} — ${t.adopt_tuned_weights?"adopted as defaults":"shipped weights kept"} under the predeclared adoption rule. Full methodology and limitations are in <span class="mono">docs/evaluation.md</span>.</p>
       </div>`;
   }catch(err){
     box.innerHTML=`<div class="card empty"><div class="big">Evaluation results unavailable</div>

@@ -258,9 +258,10 @@ sentence-transformers model trained for code search; the first
 analysis downloads it (a few hundred MB) and embeddings are cached
 under the data directory. If the optional packages or model are
 unavailable, analysis falls back to TF-IDF automatically and the
-report labels which backend was used. The published evaluation
-benchmark was measured with TF-IDF; CodeBERT has not been
-benchmarked here yet, so no accuracy improvement is claimed.
+report labels which backend was used. In the published benchmark
+CodeBERT was measured on a 78-case subset and did not beat TF-IDF
+(hybrid F1@10 0.1664 versus 0.1720), so TF-IDF remains the
+recommended default and no CodeBERT accuracy improvement is claimed.
 
 Analysis history is stored in a local SQLite database under the
 data directory, created automatically on first run. The data
@@ -339,34 +340,43 @@ run.ps1 / run.sh    One-command setup and start scripts
 
 ## Evaluation
 
-ChangeMind is benchmarked on real commit history from four public
-Android repositories (AntennaPod, NewPipe, android/architecture-samples
-and Etar Calendar): **129 leakage-safe cases** where, given the
-largest-churn changed file of a commit, each method ranks the other
-files changed in that commit, using only the parent tree and earlier
-history. Ground truth is a co-change proxy, so these are co-change
-prediction metrics, not a claim of perfect impact accuracy.
+ChangeMind is benchmarked on real commit history from seven public
+Android repositories (AntennaPod, NewPipe, android/architecture-samples,
+Etar Calendar, MaterialFiles, Tusky and syncthing-android):
+**248 leakage-safe cases** where, given the largest-churn changed
+file of a commit, each method ranks the other files changed in that
+commit, using only the parent tree and earlier history. Ground truth
+is a co-change proxy, so these are co-change prediction metrics, not
+a claim of perfect impact accuracy.
 
 | Method | Precision@5 | Recall@10 | MRR | F1@10 |
 |---|---:|---:|---:|---:|
-| Keyword | 0.0961 | 0.2038 | 0.2645 | 0.0947 |
-| Structural only | 0.1132 | 0.3062 | 0.3159 | 0.1320 |
-| Semantic only (TF-IDF) | 0.1628 | 0.3556 | 0.3749 | 0.1517 |
-| History only | 0.1442 | 0.3305 | 0.3407 | 0.1420 |
-| **Hybrid (0.50 / 0.30 / 0.20)** | **0.2000** | **0.4607** | **0.4873** | **0.1938** |
+| Keyword | 0.0919 | 0.2249 | 0.2561 | 0.0920 |
+| Structural only | 0.1048 | 0.2701 | 0.2873 | 0.1117 |
+| Semantic only (TF-IDF) | 0.1476 | 0.3363 | 0.3455 | 0.1405 |
+| History only | 0.1468 | 0.3574 | 0.3427 | 0.1479 |
+| **Hybrid TF-IDF (0.50 / 0.30 / 0.20)** | **0.1774** | **0.4452** | **0.4555** | **0.1826** |
 
 The hybrid ranking beats every single-signal baseline on all four
-metrics. Grid-search weight tuning on the older half of cases found
-no meaningful improvement over the shipped weights on the held-out
-newer half, so the defaults were kept. Full methodology, per-repo
+metrics. Grid-search weight tuning on the older half of cases
+improved validation but regressed on the held-out newer half, so
+the shipped weights were kept under the predeclared adoption rule.
+
+CodeBERT embeddings were also benchmarked on a 78-case subset
+(AntennaPod and NewPipe, identical cases and candidates): semantic
+only F1@10 0.0978 versus TF-IDF 0.1292, and hybrid F1@10 0.1664
+versus hybrid TF-IDF 0.1720 (MRR 0.4515 versus 0.4704). CodeBERT
+therefore did not meet the predeclared adoption rule, TF-IDF stays
+the recommended default, and extending CodeBERT to the full
+248-case set is deferred future work. Full methodology, per-repo
 results and limitations: [docs/evaluation.md](docs/evaluation.md).
 The dashboard **Evaluation** view shows the same published results
-as graphs — method comparison across all four metrics and hybrid
-F1@10 per repository — above the full tables,
-and you can reproduce the benchmark on any public repository:
+as graphs above the full tables, and you can reproduce the benchmark
+on any public repository:
 
 ```bash
 python -m changemind evaluate --repo https://github.com/owner/repository --commits 40 --out evaluation-report.json --markdown evaluation-report.md
+python -m changemind evaluate --repo https://github.com/owner/repository --commits 40 --semantic both --out evaluation-report.json
 ```
 
 The `evaluate` command also scores a labels file you provide
@@ -374,9 +384,11 @@ The `evaluate` command also scores a labels file you provide
 
 ## Limitations
 
-- Semantic similarity uses TF-IDF by default; the optional CodeBERT
-  backend is implemented but has not been benchmarked here yet, so
-  the published metrics reflect TF-IDF.
+- Semantic similarity uses TF-IDF by default. The optional CodeBERT
+  backend was benchmarked on a 78-case subset and scored below
+  TF-IDF there; extending it to the full benchmark is deferred, and
+  its model configuration caps sequences at 128 tokens, so only part
+  of each file chunk is embedded.
 - The parsers are lightweight; reflection,
   dependency-injection frameworks and generated code can hide
   dependency edges. Kotlin and Compose support is based on type
@@ -440,8 +452,9 @@ before submitting.
   `docs/github-app-setup.md`).
 - Optional CodeBERT semantic backend with automatic TF-IDF
   fallback; TF-IDF remains the default.
-- Evaluation harness and benchmark on 129 real commits from four
-  public Android repositories, with baselines, weight tuning and a
+- Evaluation harness and benchmark expanded to 248 real commits
+  from seven public Android repositories, with baselines, weight
+  tuning, a 78-case CodeBERT-versus-TF-IDF subset comparison and a
   dashboard Evaluation view with graphs (see `docs/evaluation.md`).
 - History is private per browser session: connected repositories and
   past analyses are never shown to another user, with a Clear history
